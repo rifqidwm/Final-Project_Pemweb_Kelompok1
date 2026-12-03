@@ -1,0 +1,273 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum Role {
+  NASABAH
+  TENANT
+  ADMIN
+}
+
+enum StatusMesin {
+  AKTIF
+  PENUH
+  NONAKTIF
+}
+
+enum StatusSesi {
+  DIBUKA
+  DITINJAU
+  DIVERIFIKASI
+  DITOLAK
+  KEDALUWARSA
+}
+
+enum TipeMutasi {
+  MASUK
+  KELUAR
+}
+
+enum StatusKode {
+  AKTIF
+  DIPAKAI
+  KEDALUWARSA
+}
+
+enum TipeSyarat {
+  TOTAL_ITEM_JENIS
+  TOTAL_GRAM_JENIS
+  TOTAL_ITEM
+  MINGGU_AKTIF
+  HARI_BERTURUT
+}
+
+enum StatusKlaim {
+  DIAJUKAN
+  SIAP_DIAMBIL
+  DIAMBIL
+  DITOLAK
+}
+
+model Departemen {
+  id       Int    @id @default(autoincrement())
+  nama     String @unique
+  fakultas String
+  users    User[]
+}
+
+model User {
+  id           Int          @id @default(autoincrement())
+  nama         String
+  email        String       @unique
+  passwordHash String
+  role         Role         @default(NASABAH)
+  nrpNip       String?
+  saldoPoin    Int          @default(0)
+  departemenId Int?
+  tenantId     Int?         @unique
+  createdAt    DateTime     @default(now())
+  departemen   Departemen?  @relation(fields: [departemenId], references: [id])
+  tenant       Tenant?      @relation(fields: [tenantId], references: [id])
+  sesi         SesiSetor[]
+  mutasi       MutasiPoin[]
+  kodeVoucher  KodeVoucher[]
+  badges       UserBadge[]
+  klaim        KlaimMerch[]
+  logs         LogStatus[]
+}
+
+model JenisSampah {
+  id            Int              @id @default(autoincrement())
+  kode          String           @unique
+  nama          String
+  kategori      String
+  poinPerItem   Int
+  minConfidence Float            @default(0.7)
+  aktif         Boolean          @default(true)
+  wadah         Wadah[]
+  items         ItemTerdeteksi[]
+  badges        Badge[]
+}
+
+model Mesin {
+  id         Int         @id @default(autoincrement())
+  kode       String      @unique
+  lokasi     String
+  status     StatusMesin @default(AKTIF)
+  apiKeyHash String
+  createdAt  DateTime    @default(now())
+  wadah      Wadah[]
+  sesi       SesiSetor[]
+}
+
+model Wadah {
+  id            Int         @id @default(autoincrement())
+  mesinId       Int
+  jenisSampahId Int
+  terisiGram    Int         @default(0)
+  kapasitasGram Int
+  mesin         Mesin       @relation(fields: [mesinId], references: [id], onDelete: Cascade)
+  jenisSampah   JenisSampah @relation(fields: [jenisSampahId], references: [id])
+
+  @@unique([mesinId, jenisSampahId])
+}
+
+model SesiSetor {
+  id             Int              @id @default(autoincrement())
+  kode           String           @unique
+  userId         Int
+  mesinId        Int
+  status         StatusSesi       @default(DIBUKA)
+  totalItem      Int              @default(0)
+  totalGram      Int              @default(0)
+  totalPoin      Int              @default(0)
+  alasanTinjauan String?
+  alasanTolak    String?
+  dibukaPada     DateTime         @default(now())
+  itemTerakhir   DateTime         @default(now())
+  ditutupPada    DateTime?
+  user           User             @relation(fields: [userId], references: [id])
+  mesin          Mesin            @relation(fields: [mesinId], references: [id])
+  items          ItemTerdeteksi[]
+  mutasi         MutasiPoin[]
+
+  @@index([status])
+  @@index([userId])
+  @@index([mesinId])
+  @@index([dibukaPada])
+}
+
+model ItemTerdeteksi {
+  id            Int         @id @default(autoincrement())
+  sesiId        Int
+  jenisSampahId Int
+  beratGram     Int
+  confidence    Float
+  poinSaatItu   Int
+  dibuatPada    DateTime    @default(now())
+  sesi          SesiSetor   @relation(fields: [sesiId], references: [id], onDelete: Cascade)
+  jenisSampah   JenisSampah @relation(fields: [jenisSampahId], references: [id])
+
+  @@index([sesiId])
+}
+
+model MutasiPoin {
+  id            Int          @id @default(autoincrement())
+  userId        Int
+  tipe          TipeMutasi
+  jumlah        Int
+  saldoSetelah  Int
+  keterangan    String
+  sesiId        Int?
+  kodeVoucherId Int?         @unique
+  dibuatPada    DateTime     @default(now())
+  user          User         @relation(fields: [userId], references: [id])
+  sesi          SesiSetor?   @relation(fields: [sesiId], references: [id])
+  kodeVoucher   KodeVoucher? @relation(fields: [kodeVoucherId], references: [id])
+
+  @@index([userId])
+}
+
+model Tenant {
+  id       Int       @id @default(autoincrement())
+  nama     String    @unique
+  lokasi   String
+  aktif    Boolean   @default(true)
+  user     User?
+  vouchers Voucher[]
+}
+
+model Voucher {
+  id            Int           @id @default(autoincrement())
+  tenantId      Int
+  nama          String
+  nilaiDiskon   String
+  biayaPoin     Int
+  kuota         Int
+  berlakuMulai  DateTime
+  berlakuSampai DateTime
+  aktif         Boolean       @default(true)
+  tenant        Tenant        @relation(fields: [tenantId], references: [id])
+  kode          KodeVoucher[]
+}
+
+model KodeVoucher {
+  id              Int         @id @default(autoincrement())
+  voucherId       Int
+  userId          Int
+  kode            String      @unique
+  status          StatusKode  @default(AKTIF)
+  kedaluwarsaPada DateTime
+  dipakaiPada     DateTime?
+  dibuatPada      DateTime    @default(now())
+  voucher         Voucher     @relation(fields: [voucherId], references: [id])
+  user            User        @relation(fields: [userId], references: [id])
+  mutasi          MutasiPoin?
+
+  @@index([userId])
+}
+
+model Badge {
+  id            Int           @id @default(autoincrement())
+  kode          String        @unique
+  nama          String
+  deskripsi     String
+  gambar        String
+  tipeSyarat    TipeSyarat
+  jenisSampahId Int?
+  nilaiSyarat   Int
+  jenisSampah   JenisSampah?  @relation(fields: [jenisSampahId], references: [id])
+  users         UserBadge[]
+  merchandise   Merchandise[]
+}
+
+model UserBadge {
+  userId     Int
+  badgeId    Int
+  diraihPada DateTime @default(now())
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  badge      Badge    @relation(fields: [badgeId], references: [id], onDelete: Cascade)
+
+  @@id([userId, badgeId])
+}
+
+model Merchandise {
+  id      Int          @id @default(autoincrement())
+  nama    String
+  gambar  String
+  stok    Int
+  badgeId Int
+  badge   Badge        @relation(fields: [badgeId], references: [id])
+  klaim   KlaimMerch[]
+}
+
+model KlaimMerch {
+  id            Int         @id @default(autoincrement())
+  userId        Int
+  merchandiseId Int
+  status        StatusKlaim @default(DIAJUKAN)
+  catatan       String?
+  dibuatPada    DateTime    @default(now())
+  user          User        @relation(fields: [userId], references: [id])
+  merchandise   Merchandise @relation(fields: [merchandiseId], references: [id])
+
+  @@unique([userId, merchandiseId])
+}
+
+model LogStatus {
+  id         Int      @id @default(autoincrement())
+  entitas    String
+  entitasId  Int
+  dari       String?
+  ke         String
+  catatan    String?
+  olehUserId Int?
+  dibuatPada DateTime @default(now())
+  oleh       User?    @relation(fields: [olehUserId], references: [id])
+
+  @@index([entitas, entitasId])
+}
