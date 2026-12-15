@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import Icon from '../components/Icon';
-import { Button, Logo, Tag, cx } from '../components/ui';
+import { Button, Logo, cx } from '../components/ui';
 import { useApi } from '../hooks/useApi';
 import { useAuth, homeFor } from '../hooks/useAuth';
 import { angka, berat } from '../lib/format';
@@ -91,16 +91,11 @@ function LandingNav() {
           })}
         </nav>
         <div className="flex items-center gap-3">
-          <div className="hidden items-center gap-3 sm:flex">
-            {user ? (
-              <Button variant="accent" arrow to={homeFor(user.role)}>Buka Dashboard</Button>
-            ) : (
-              <>
-                <Link to="/masuk" className="rounded-full border border-white/60 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-white/10">Masuk</Link>
-                <Button variant="accent" arrow to="/app/setor">Mulai Setor</Button>
-              </>
-            )}
-          </div>
+          {user ? (
+            <div className="hidden sm:block"><Button variant="accent" arrow to={homeFor(user.role)}>Buka Dashboard</Button></div>
+          ) : (
+            <Button variant="accent" arrow to="/masuk">Masuk</Button>
+          )}
           <button aria-label={open ? 'Tutup menu' : 'Buka menu'} aria-expanded={open} onClick={() => setOpen(!open)} className="relative grid size-11 place-items-center rounded-full border border-white/40 text-white transition hover:bg-white/10 lg:hidden">
             <Icon name="menu" className={cx('absolute size-5 transition duration-300', open ? 'rotate-90 scale-50 opacity-0' : 'opacity-100')} />
             <Icon name="x" className={cx('absolute size-5 transition duration-300', open ? 'opacity-100' : '-rotate-90 scale-50 opacity-0')} />
@@ -116,16 +111,7 @@ function LandingNav() {
                   {l}<Icon name="right" className="size-4 text-muted" />
                 </a>
               ))}
-              <div className="mt-2 grid grid-cols-2 gap-2 sm:hidden">
-                {user ? (
-                  <Button variant="primary" arrow to={homeFor(user.role)} className="col-span-2">Buka Dashboard</Button>
-                ) : (
-                  <>
-                    <Button variant="outline" to="/masuk">Masuk</Button>
-                    <Button variant="primary" to="/app/setor">Mulai Setor</Button>
-                  </>
-                )}
-              </div>
+              {user && <Button variant="primary" arrow to={homeFor(user.role)} className="mt-2 w-full sm:hidden">Buka Dashboard</Button>}
             </div>
           </div>
         </div>
@@ -165,33 +151,34 @@ export default function Landing() {
     <div className="bg-cream">
       <LandingNav />
       <section id="beranda" className="scroll-mt-0">
-        <div className="relative overflow-hidden bg-green-900">
+        <div className="relative flex min-h-dvh flex-col overflow-hidden bg-green-900">
           <img src="/assets/scene-lobby.jpg" alt="" className="absolute inset-0 size-full object-cover opacity-40" />
           <div className="absolute inset-0 bg-gradient-to-r from-green-950/95 via-green-900/80 to-green-900/20" />
-          <div className="container-app relative pt-24 lg:pt-28">
-            <div className="grid items-end gap-8 pb-10 pt-6 lg:min-h-[calc(100dvh-15rem)] lg:grid-cols-[1.1fr_1fr] lg:pb-0 lg:pt-8">
-              <div className="pb-6 lg:pb-24">
-                <Tag className="border-yellow-500/60 bg-yellow-500/15 text-yellow-400">Bank Sampah Pintar Kampus ITS</Tag>
-                <h1 className="mt-5 text-4xl font-bold leading-[1.08] text-white sm:text-5xl lg:text-6xl">Setor Sampah,<br />Dapat Diskon Kantin</h1>
+          <div className="container-app relative flex flex-1 flex-col pt-24 lg:pt-28">
+            <div className="grid flex-1 gap-6 pt-6 lg:grid-cols-[1.1fr_1fr] lg:gap-8 lg:pt-8">
+              <div className="self-center lg:pb-16">
+                <h1 className="text-4xl font-bold leading-[1.08] text-white sm:text-5xl lg:text-6xl">Setor Sampah,<br />Dapat Diskon Kantin</h1>
                 <p className="mt-5 max-w-lg text-base leading-relaxed text-white/80">Masukkan botol, plastik, kardus, kertas, dan kaleng ke mesin SetorIn. Poinnya bisa langsung ditukar diskon makan di kantin kampus, plus badge dan merchandise ITS.</p>
                 <div className="mt-8 flex flex-wrap items-center gap-4">
                   <Button variant="accent" arrow size="lg" to="/app/setor">Mulai Setor Sekarang</Button>
                   <a href="#cara-kerja" className="flex items-center gap-2 text-sm font-semibold text-white"><span className="grid size-9 place-items-center rounded-full border border-white/50"><Icon name="right" className="size-4" /></span>Lihat Cara Kerja</a>
                 </div>
               </div>
-              <div className="relative hidden h-full min-h-[480px] lg:block">
-                <div className="absolute bottom-0 right-2 h-[500px] w-[95%] max-w-[560px]">
-                  <div className="absolute bottom-0 left-1/2 h-10 w-[80%] -translate-x-1/2 rounded-[50%] bg-green-950/60 blur-xl" />
-                  <img src="/assets/kiosk-front34-a.png" alt="Mesin SetorIn" className="absolute bottom-0 right-0 h-[480px] w-auto object-contain drop-shadow-2xl" />
-                  <div className="group absolute bottom-2 left-0 z-10 w-[45%] max-w-[250px] cursor-pointer">
+              <div className="relative h-[290px] self-end sm:h-[370px] lg:h-full lg:min-h-[480px]">
+                <div className="absolute bottom-0 left-1/2 h-full w-[250px] -translate-x-1/2 sm:w-[330px] lg:left-auto lg:right-2 lg:h-[500px] lg:w-[95%] lg:max-w-[560px] lg:translate-x-0">
+                  <div className="absolute bottom-0 left-1/2 h-8 w-[80%] -translate-x-1/2 rounded-[50%] bg-green-950/60 blur-xl lg:h-10" />
+                  <img src="/assets/kiosk-front34-a.png" alt="Mesin SetorIn" width={452} height={1023} fetchPriority="high" className="absolute bottom-0 right-0 h-[280px] w-auto object-contain drop-shadow-2xl sm:h-[360px] lg:h-[480px]" />
+                  <div className="group absolute bottom-1 right-[100px] z-10 w-[140px] cursor-pointer sm:right-[130px] sm:w-[185px] lg:bottom-2 lg:right-[170px] lg:w-[230px]">
                     <span className="pointer-events-none absolute -top-4 left-1/2 z-10 -translate-x-1/2 translate-y-2 scale-75 whitespace-nowrap rounded-2xl bg-yellow-500 px-4 py-2 text-sm font-bold text-green-950 opacity-0 shadow-lg transition duration-300 ease-[cubic-bezier(.2,.9,.3,1.4)] group-hover:-translate-y-6 group-hover:scale-100 group-hover:opacity-100">
                       Yuk, setor sampahmu!
                       <span className="absolute left-1/2 top-full size-3 -translate-x-1/2 -translate-y-1.5 rotate-45 bg-yellow-500" />
                     </span>
-                    <div className="animate-float group-hover:[animation-play-state:paused]">
+                    <div className="animate-float will-change-transform group-hover:[animation-play-state:paused]">
                       <img
                         src="/assets/mascot.png"
                         alt="Maskot SetorIn, botol hijau yang melambai"
+                        width={618}
+                        height={738}
                         className="w-full origin-bottom drop-shadow-[0_18px_25px_rgba(0,0,0,0.35)] transition duration-500 ease-[cubic-bezier(.2,.9,.3,1.5)] group-hover:-translate-y-5 group-hover:-rotate-3 group-hover:scale-115 group-hover:drop-shadow-[0_35px_35px_rgba(0,0,0,0.45)]"
                       />
                     </div>
@@ -200,17 +187,10 @@ export default function Landing() {
               </div>
             </div>
           </div>
-          <div className="relative grid lg:grid-cols-[1fr_1.3fr]">
-            <div className="flex flex-col justify-center gap-3 bg-yellow-500 px-6 py-6 sm:px-10 lg:[clip-path:polygon(0_0,92%_0,100%_100%,0_100%)]">
-              <p className="text-lg font-bold leading-snug text-green-950">Ada pertanyaan soal setor atau poin? Hubungi kami</p>
-              <div className="flex flex-wrap gap-5 text-sm font-semibold text-green-950">
-                <a href="tel:+6281234567890" className="flex items-center gap-2"><span className="grid size-8 place-items-center rounded-full bg-green-800 text-white"><Icon name="phone" className="size-4" /></span>+62 812 3456 7890</a>
-                <a href="mailto:halo@setorin.id" className="flex items-center gap-2"><span className="grid size-8 place-items-center rounded-full bg-green-800 text-white"><Icon name="mail" className="size-4" /></span>halo@setorin.id</a>
-              </div>
-            </div>
-            <div className="px-6 py-6 sm:px-10">
-              <p className="text-xs font-semibold text-yellow-400">Mitra kantin</p>
-              <div className="mt-3 grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+          <div className="relative border-t border-white/10 bg-green-950/60">
+            <div className="container-app flex flex-col gap-4 py-6 lg:flex-row lg:items-center lg:gap-10">
+              <p className="shrink-0 text-sm font-semibold text-yellow-400">Mitra kantin kampus</p>
+              <div className="flex flex-wrap gap-x-8 gap-y-3">
                 {(st?.mitra?.map((m) => m.nama) || MITRA).map((m) => (
                   <span key={m} className="flex items-center gap-2 text-sm font-semibold text-white"><img src="/assets/ic-kantin.png" alt="" className="size-7" />{m}</span>
                 ))}
@@ -223,18 +203,17 @@ export default function Landing() {
       <section id="cara-kerja" className="container-app py-20 lg:py-28">
         <div className="relative flex flex-wrap items-end justify-between gap-6">
           <div>
-            <Tag>Cara Kerja</Tag>
-            <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Setor Sampah Cuma 3 Langkah</h2>
+            <h2 className="text-3xl font-bold sm:text-4xl">Setor Sampah Cuma 3 Langkah</h2>
             <p className="mt-3 max-w-md text-muted">Tanpa antre petugas, tanpa timbang manual. Mesin yang mendeteksi, web yang mencatat.</p>
           </div>
-          <img src="/assets/deco-leaf-1.png" alt="" className="absolute -top-6 right-40 hidden w-12 rotate-12 sm:block" />
-          <img src="/assets/deco-sparkle-1.png" alt="" className="absolute -top-2 right-28 hidden w-7 sm:block" />
+          <img loading="lazy" decoding="async" src="/assets/deco-leaf-1.png" alt="" className="absolute -top-6 right-40 hidden w-12 rotate-12 sm:block" />
+          <img loading="lazy" decoding="async" src="/assets/deco-sparkle-1.png" alt="" className="absolute -top-2 right-28 hidden w-7 sm:block" />
         </div>
         <div className="mt-10 grid gap-5 md:grid-cols-3">
           {LANGKAH.map((l) => (
             <article key={l.no} className="group rounded-4xl bg-green-800 p-7 text-white transition hover:-translate-y-1 hover:bg-green-700">
               <div className="flex items-start justify-between">
-                <span className="grid size-14 place-items-center rounded-2xl bg-yellow-500/15"><img src={l.img} alt="" className="size-10" /></span>
+                <span className="grid size-14 place-items-center rounded-2xl bg-yellow-500/15"><img loading="lazy" decoding="async" src={l.img} alt="" className="size-10" /></span>
                 <span className="text-5xl font-bold text-white/25">{l.no}</span>
               </div>
               <h3 className="mt-8 text-xl font-bold">{l.judul}</h3>
@@ -248,8 +227,8 @@ export default function Landing() {
       <section id="lokasi" className="container-app pb-20 lg:pb-28">
         <div className="grid items-center gap-10 lg:grid-cols-2">
           <div className="relative">
-            <img src="/assets/photo-insert.jpg" alt="Memasukkan botol ke mesin SetorIn" className="aspect-[4/3.4] w-full rounded-4xl object-cover" />
-            <img src="/assets/deco-sprout-1.png" alt="" className="absolute -right-3 -top-5 w-14" />
+            <img loading="lazy" decoding="async" src="/assets/photo-insert.jpg" alt="Memasukkan botol ke mesin SetorIn" className="aspect-[4/3.4] w-full rounded-4xl object-cover" />
+            <img loading="lazy" decoding="async" src="/assets/deco-sprout-1.png" alt="" className="absolute -right-3 -top-5 w-14" />
             <div className="absolute -bottom-5 left-6 flex items-center gap-3 rounded-2xl bg-yellow-500 px-4 py-3 shadow-lg sm:left-auto sm:right-6">
               <span className="grid size-9 place-items-center rounded-full bg-green-800 text-white"><Icon name="pin" className="size-4" /></span>
               <div>
@@ -259,13 +238,12 @@ export default function Landing() {
             </div>
           </div>
           <div>
-            <Tag>Sampah yang Diterima</Tag>
-            <h2 className="mt-4 text-3xl font-bold sm:text-4xl">Pilah di Kos, Setor di Kampus</h2>
+            <h2 className="text-3xl font-bold sm:text-4xl">Pilah di Kos, Setor di Kampus</h2>
             <p className="mt-3 max-w-lg text-muted">Mesin SetorIn menerima lebih dari sekadar botol. Setiap jenis punya nilai poin sendiri, dan poinnya dikunci saat item terdeteksi.</p>
-            <div className="mt-7 grid gap-3 sm:grid-cols-2">
+            <div className="mt-7 grid grid-cols-2 gap-3">
               {JENIS.map(([n, p, img]) => (
                 <div key={n} className="flex items-center gap-3 rounded-2xl border border-line bg-white p-3">
-                  <img src={img} alt="" className="size-11" />
+                  <img src={img} alt="" loading="lazy" className="size-9 shrink-0 sm:size-11" />
                   <div><p className="font-semibold">{n}</p><p className="text-xs text-muted">{p}</p></div>
                 </div>
               ))}
@@ -275,8 +253,8 @@ export default function Landing() {
               <ul className="space-y-2.5">
                 {(st?.mesin || []).map((m) => (
                   <li key={m.kode} className="flex items-center justify-between gap-3 text-sm">
-                    <span className="flex items-center gap-2"><img src="/assets/ic-lokasi.png" alt="" className="size-6" /><span className="font-semibold">{m.lokasi}</span><span className="text-muted">{m.kode}</span></span>
-                    <span className={cx('rounded-full px-2.5 py-0.5 text-xs font-bold', m.status === 'AKTIF' ? 'bg-green-100 text-green-700' : m.status === 'PENUH' ? 'bg-yellow-100 text-st-ditinjau' : 'bg-surface text-muted')}>{m.status === 'AKTIF' ? 'Aktif' : m.status === 'PENUH' ? 'Penuh' : 'Nonaktif'}</span>
+                    <span className="flex items-center gap-2"><img loading="lazy" decoding="async" src="/assets/ic-lokasi.png" alt="" className="size-6" /><span className="font-semibold">{m.lokasi}</span><span className="text-muted">{m.kode}</span></span>
+                    <span className={cx('flex shrink-0 items-center gap-1.5 text-xs font-semibold', m.status === 'AKTIF' ? 'text-green-700' : m.status === 'PENUH' ? 'text-st-ditinjau' : 'text-muted')}><span className="size-1.5 rounded-full bg-current" />{m.status === 'AKTIF' ? 'Aktif' : m.status === 'PENUH' ? 'Penuh' : 'Nonaktif'}</span>
                   </li>
                 ))}
               </ul>
@@ -287,21 +265,20 @@ export default function Landing() {
 
       <section id="hadiah">
         <div className="relative overflow-hidden bg-green-800 py-16 lg:py-24">
-          <img src="/assets/deco-leaf-2.png" alt="" className="absolute left-6 top-6 w-12" />
-          <img src="/assets/deco-sparkle-2.png" alt="" className="absolute right-10 top-12 w-6" />
-          <img src="/assets/deco-recycle.png" alt="" className="absolute bottom-6 right-8 w-10 opacity-40" />
+          <img loading="lazy" decoding="async" src="/assets/deco-leaf-2.png" alt="" className="absolute left-6 top-6 w-12" />
+          <img loading="lazy" decoding="async" src="/assets/deco-sparkle-2.png" alt="" className="absolute right-10 top-12 w-6" />
+          <img loading="lazy" decoding="async" src="/assets/deco-recycle.png" alt="" className="absolute bottom-6 right-8 w-10 opacity-40" />
           <div className="container-app relative">
             <div className="grid gap-6 lg:grid-cols-[1.4fr_1fr] lg:items-end">
               <div>
-                <Tag className="border-yellow-500/60 bg-yellow-500/15 text-yellow-400">Hadiah</Tag>
-                <h2 className="mt-4 text-3xl font-bold text-white sm:text-4xl">Poin Jadi Diskon Kantin,<br />Badge Jadi Merchandise ITS</h2>
+                <h2 className="text-3xl font-bold text-white sm:text-4xl">Poin Jadi Diskon Kantin,<br />Badge Jadi Merchandise ITS</h2>
               </div>
               <p className="text-sm leading-relaxed text-white/75">Hadiahnya berputar di kampus sendiri: kamu hemat uang makan, tenant kantin dapat pelanggan, kampus dapat data sampahnya.</p>
             </div>
             <div className="mt-10 grid gap-5 lg:grid-cols-2">
               <div className="rounded-4xl bg-cream p-6">
                 <div className="flex gap-4">
-                  <img src="/assets/scene-kantin.jpg" alt="" className="size-20 rounded-2xl object-cover" />
+                  <img loading="lazy" decoding="async" src="/assets/scene-kantin.jpg" alt="" className="size-20 rounded-2xl object-cover" />
                   <div>
                     <h3 className="text-xl font-bold">Voucher Diskon Kantin</h3>
                     <p className="mt-1 text-sm text-muted">Tukar poin di web, tunjukkan kode ke tenant saat bayar. Berlaku 7 hari.</p>
@@ -310,9 +287,9 @@ export default function Landing() {
                 <div className="mt-5 space-y-3">
                   {(st?.voucher || []).map((v) => (
                     <div key={v.id} className="flex items-center gap-3 rounded-2xl bg-white p-3">
-                      <img src="/assets/coupon.png" alt="" className="size-10" />
+                      <img loading="lazy" decoding="async" src="/assets/coupon.png" alt="" className="size-10" />
                       <div className="min-w-0 flex-1"><p className="truncate text-sm font-semibold">{v.nama}</p><p className="truncate text-xs text-muted">{v.tenant.nama}</p></div>
-                      <span className="rounded-full bg-green-800 px-3 py-1 text-xs font-bold text-white">{v.biayaPoin} poin</span>
+                      <span className="shrink-0 text-sm font-bold text-green-800">{v.biayaPoin} poin</span>
                     </div>
                   ))}
                 </div>
@@ -323,7 +300,7 @@ export default function Landing() {
                 <div className="mt-5 grid grid-cols-4 gap-3">
                   {BADGES.map(([n, f, open]) => (
                     <div key={f} className="rounded-2xl bg-white p-2 text-center">
-                      <img src={`/assets/${open ? 'badge' : 'lock'}-${f}.png`} alt="" className="mx-auto size-12 sm:size-14" />
+                      <img loading="lazy" decoding="async" src={`/assets/${open ? 'badge' : 'lock'}-${f}.png`} alt="" className="mx-auto size-12 sm:size-14" />
                       <p className="mt-1 text-[11px] font-semibold leading-tight sm:text-xs">{n}</p>
                     </div>
                   ))}
@@ -356,9 +333,9 @@ export default function Landing() {
       <section id="faq">
         <div className="relative grid overflow-hidden lg:grid-cols-[0.9fr_1.1fr]">
           <div className="relative flex items-center bg-green-800 p-8 lg:p-16">
-            <img src="/assets/deco-leaf-1.png" alt="" className="absolute left-4 top-4 w-10" />
+            <img loading="lazy" decoding="async" src="/assets/deco-leaf-1.png" alt="" className="absolute left-4 top-4 w-10" />
             <div className="relative mx-auto w-full max-w-sm">
-              <img src="/assets/photo-scan.jpg" alt="Mahasiswa memindai QR mesin SetorIn" className="aspect-[3/3.6] w-full rounded-4xl object-cover" />
+              <img loading="lazy" decoding="async" src="/assets/photo-scan.jpg" alt="Mahasiswa memindai QR mesin SetorIn" className="aspect-[3/3.6] w-full rounded-4xl object-cover" />
               <div className="absolute -bottom-4 left-6 flex items-center gap-3 rounded-2xl bg-yellow-500 px-4 py-3 shadow-lg">
                 <span className="grid size-8 place-items-center rounded-full bg-green-800 text-white"><Icon name="phone" className="size-4" /></span>
                 <div><p className="text-sm font-bold text-green-950">+62 812 3456 7890</p><p className="text-xs text-green-950/70">Bantuan pengelola, Senin sampai Jumat</p></div>
@@ -366,9 +343,8 @@ export default function Landing() {
             </div>
           </div>
           <div className="relative bg-yellow-100 p-8 lg:p-16 xl:pr-[max(4rem,calc((100vw-1440px)/2+3.5rem))]">
-            <img src="/assets/mascot.png" alt="" className="absolute right-6 top-6 hidden w-16 sm:block" />
-            <Tag>Pertanyaan Umum</Tag>
-            <h2 className="mb-6 mt-4 text-3xl font-bold sm:text-4xl">Ada yang Ingin Ditanyakan?</h2>
+            <img loading="lazy" decoding="async" src="/assets/mascot.png" alt="" className="absolute right-6 top-6 hidden w-16 sm:block" />
+            <h2 className="mb-6 text-3xl font-bold sm:text-4xl">Ada yang Ingin Ditanyakan?</h2>
             <Faq />
           </div>
         </div>
@@ -376,7 +352,7 @@ export default function Landing() {
 
       <footer>
         <div className="relative bg-yellow-500">
-          <img src="/assets/pattern-leaf.jpg" alt="" className="absolute inset-0 size-full object-cover opacity-10 mix-blend-multiply" />
+          <img loading="lazy" decoding="async" src="/assets/pattern-leaf.jpg" alt="" className="absolute inset-0 size-full object-cover opacity-10 mix-blend-multiply" />
           <div className="container-app relative grid gap-6 py-8 sm:grid-cols-3">
             {[['phone', 'Telepon', '+62 812 3456 7890', 'Senin sampai Jumat, 08.00 - 16.00'], ['mail', 'Email', 'halo@setorin.id', 'tenant@setorin.id'], ['pin', 'Lokasi Pengelola', 'Kampus ITS Sukolilo', 'Surabaya, Jawa Timur']].map(([ic, t, a, b]) => (
               <div key={t} className="flex items-start gap-3">
@@ -387,8 +363,8 @@ export default function Landing() {
           </div>
         </div>
         <div className="bg-green-900 text-white">
-          <div className="container-app grid gap-10 py-14 md:grid-cols-[1.4fr_1fr_1fr_1fr_1.5fr]">
-            <div>
+          <div className="container-app grid grid-cols-2 gap-x-6 gap-y-10 py-12 sm:grid-cols-3 lg:grid-cols-[1.6fr_1fr_1fr_1fr] lg:py-14">
+            <div className="col-span-2 sm:col-span-3 lg:col-span-1">
               <Logo light />
               <p className="mt-4 max-w-xs text-sm text-white/70">Bank sampah pintar untuk warga kampus ITS. Setor sampah dari mana saja di kampus, kumpulkan poin, nikmati diskon.</p>
             </div>
@@ -400,14 +376,6 @@ export default function Landing() {
                 </ul>
               </div>
             ))}
-            <div>
-              <p className="font-bold">Info Mesin Baru</p>
-              <p className="mt-4 text-sm text-white/70">Dapat kabar saat mesin baru dipasang di gedungmu.</p>
-              <form onSubmit={(e) => { e.preventDefault(); e.currentTarget.reset(); }} className="mt-4 space-y-3">
-                <input type="email" required placeholder="Email kampus" className="w-full rounded-full border border-white/25 bg-transparent px-5 py-3 text-sm outline-none placeholder:text-white/50 focus:border-yellow-400" />
-                <Button variant="accent" arrow type="submit">Kabari Saya</Button>
-              </form>
-            </div>
           </div>
           <div className="container-app flex flex-wrap justify-between gap-2 border-t border-white/10 py-5 text-xs text-white/55">
             <span>© 2026 SetorIn · Final Project Pemrograman Web ET234305</span>

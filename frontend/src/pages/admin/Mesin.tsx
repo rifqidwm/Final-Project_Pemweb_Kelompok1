@@ -158,20 +158,20 @@ export default function Mesin() {
             <ul className="divide-y divide-line">
               {list.map((m) => (
                 <li key={m.id}>
-                  <button onClick={() => setPilih(m)} className={cx('flex w-full items-center gap-4 px-5 py-4 text-left transition hover:bg-surface', pilih?.id === m.id && 'bg-green-50')}>
-                    <img src="/assets/ic-mesin.png" alt="" className="size-10" />
+                  <button onClick={() => setPilih(m)} className={cx('flex w-full items-center gap-3 px-4 py-4 text-left sm:gap-4 sm:px-5 transition hover:bg-surface', pilih?.id === m.id && 'bg-green-50')}>
+                    <img src="/assets/ic-mesin.png" alt="" className="size-9 shrink-0 sm:size-10" />
                     <div className="min-w-0 flex-1">
-                      <p className="font-bold text-green-800">{m.kode}</p>
+                      <p className="truncate whitespace-nowrap font-bold text-green-800">{m.kode}</p>
                       <p className="truncate text-xs text-muted">{m.lokasi} · {m.wadah.length} wadah · {m._count?.sesi ?? 0} sesi</p>
                       <div className="mt-2 flex gap-1.5">
                         {m.wadah.map((w) => <span key={w.id} title={`${w.jenisSampah.nama} ${w.persen}%`} className="h-1.5 flex-1 overflow-hidden rounded-full bg-line"><span className={cx('block h-full rounded-full', w.persen >= 80 ? 'bg-yellow-500' : 'bg-green-600')} style={{ width: `${w.persen}%` }} /></span>)}
                       </div>
                     </div>
-                    <div className="flex flex-col items-end gap-1.5">
+                    <div className="flex shrink-0 flex-col items-end gap-1.5">
                       <StatusBadge status={m.status} />
-                      <span className="text-xs text-muted">rata-rata {rataRata(m)}%</span>
+                      <span className="whitespace-nowrap text-xs text-muted">rata-rata {rataRata(m)}%</span>
                     </div>
-                    <Icon name="edit" className="size-4 text-muted" />
+                    <Icon name="edit" className="hidden size-4 shrink-0 text-muted sm:block" />
                   </button>
                 </li>
               ))}

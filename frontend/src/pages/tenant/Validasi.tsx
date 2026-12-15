@@ -115,8 +115,8 @@ export default function Validasi() {
           <ul className="mt-2 divide-y divide-line">
             {riwayat.data?.data?.map((k) => (
               <li key={k.id} className="flex items-center justify-between gap-3 px-5 py-3">
-                <div><p className="text-sm font-bold">{k.kode}</p><p className="text-xs text-muted">{k.voucher.nilaiDiskon} · {k.user?.nama}</p></div>
-                <span className="text-xs text-muted">{relatif(k.dipakaiPada)}</span>
+                <div className="min-w-0"><p className="text-sm font-bold">{k.kode}</p><p className="truncate text-xs text-muted">{k.voucher.nilaiDiskon} · {k.user?.nama}</p></div>
+                <span className="shrink-0 whitespace-nowrap text-xs text-muted">{relatif(k.dipakaiPada)}</span>
               </li>
             ))}
           </ul>

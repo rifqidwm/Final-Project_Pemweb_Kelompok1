@@ -57,6 +57,10 @@
   }
   body { @apply bg-cream font-sans text-ink antialiased; }
   input, select, textarea, button { font: inherit; }
+  /* Item grid/flex default-nya min-width: auto, sehingga teks panjang atau truncate bisa
+     melebarkan kolom melewati layar HP. Nolkan supaya kolom selalu ikut lebar kontainer. */
+  .grid > * { min-width: 0; }
+  html, body { overflow-x: clip; }
   :focus-visible { outline: 2px solid var(--color-yellow-500); outline-offset: 2px; }
 }
 

@@ -31,7 +31,6 @@ export default function Beranda() {
   const dimiliki = badges.filter((b) => b.dimiliki).length;
   const kodeAktif = kode.data?.data || [];
   const bisaTukar = vch.data?.meta?.total ?? 0;
-  const maxMinggu = Math.max(1, ...(d?.mingguan || []).map((h) => h.poin));
 
   if (ring.error) return <Card><DataState error={ring.error} onRetry={ring.reload} /></Card>;
 
@@ -94,11 +93,10 @@ export default function Beranda() {
         </Card>
       </div>
 
-      <div className="hidden grid-cols-2 gap-4 sm:grid lg:grid-cols-4">
+      <div className="hidden grid-cols-3 gap-4 sm:grid">
         {([
           ['Total sesi', d?.totalSesi, `${d?.mingguan?.filter((h) => h.item).length ?? 0} hari aktif minggu ini`, '/assets/ic-riwayat.png'],
           ['Sampah disetor', berat(d?.totalGram), `≈ ${d?.co2Kg ?? 0} kg CO₂ dicegah`, '/assets/ic-mesin.png'],
-          ['Poin terkumpul', angka(d?.totalPoin), `${kodeAktif.length} voucher aktif`, '/assets/ic-poin.png'],
           ['Badge', `${dimiliki} / ${badges.length || 6}`, `${badges.filter((b) => b.dimiliki).flatMap((b) => b.merchandise).length} merch bisa diklaim`, '/assets/ic-badge.png'],
         ] as [string, string | number | undefined, string, string][]).map(([l, v, s, img]) => (
           <Card key={l} className="p-5">
@@ -120,19 +118,6 @@ export default function Beranda() {
               {d?.terbaru?.map((s) => <SesiItem key={s.id} s={s} />)}
             </div>
           </DataState>
-          {d?.mingguan && (
-            <div className="border-t border-line px-5 py-4">
-              <p className="mb-3 text-xs font-semibold text-muted">Poin 7 hari terakhir</p>
-              <div className="flex h-24 items-end gap-2">
-                {d.mingguan.map((h) => (
-                  <div key={h.tanggal} className="flex h-full flex-1 flex-col items-center justify-end gap-1">
-                    <div className="w-full rounded-t-lg bg-green-600 transition-all" style={{ height: `${(h.poin / maxMinggu) * 75}%`, minHeight: h.poin ? 4 : 2, opacity: h.poin ? 1 : 0.2 }} title={`${h.poin} poin`} />
-                    <span className="text-[11px] text-muted">{new Date(h.tanggal).toLocaleDateString('id-ID', { weekday: 'short', timeZone: 'Asia/Jakarta' })}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
         </Card>
 
         <div className="space-y-5">

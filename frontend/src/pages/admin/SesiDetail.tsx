@@ -73,7 +73,24 @@ export default function AdminSesiDetail() {
         <div className="space-y-5">
           <Card className="overflow-hidden">
             <div className="flex items-center justify-between px-5 pt-5"><h2 className="font-bold">Item terdeteksi</h2><span className="text-xs text-muted">{s.totalItem} item · {berat(s.totalGram)}</span></div>
-            <div className="mt-3 overflow-x-auto">
+            <ul className="mt-3 divide-y divide-line border-t border-line sm:hidden">
+              {s.items.map((it, i) => {
+                const ok = it.confidence >= it.jenisSampah.minConfidence;
+                return (
+                  <li key={it.id} className={cx('flex items-center gap-3 px-5 py-3', !ok && 'bg-yellow-100/40')}>
+                    <span className="w-5 shrink-0 text-xs text-muted">{i + 1}</span>
+                    <img src={wasteImg(it.jenisSampah.kode)} alt="" className="size-8 shrink-0" />
+                    <div className="min-w-0 flex-1">
+                      <p className="truncate text-sm font-semibold">{it.jenisSampah.nama}</p>
+                      <p className="text-xs text-muted">{it.beratGram} g · <span className={ok ? undefined : 'font-semibold text-st-ditinjau'}>yakin {Math.round(it.confidence * 100)}%{ok ? '' : ' · rendah'}</span></p>
+                    </div>
+                    <span className={cx('shrink-0 text-sm font-semibold', ok ? 'text-green-700' : 'text-muted')}>+{it.poinSaatItu}</span>
+                  </li>
+                );
+              })}
+              {!s.items.length && <li className="px-5 py-8 text-center text-sm text-muted">Tidak ada item di sesi ini.</li>}
+            </ul>
+            <div className="mt-3 hidden overflow-x-auto sm:block">
               <table className="w-full min-w-[560px] text-sm">
                 <thead className="bg-surface text-left text-xs text-muted"><tr><th className="px-5 py-2.5">#</th><th className="px-3 py-2.5">Jenis</th><th className="px-3 py-2.5">Berat</th><th className="px-3 py-2.5">Keyakinan</th><th className="px-5 py-2.5 text-right">Poin saat itu</th></tr></thead>
                 <tbody className="divide-y divide-line">

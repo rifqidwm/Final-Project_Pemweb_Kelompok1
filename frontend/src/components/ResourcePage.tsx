@@ -127,7 +127,7 @@ export default function ResourcePage<T extends Row>({ title, desc, endpoint, col
       </div>
       <Card className="overflow-hidden">
         <div className="flex flex-wrap gap-2 border-b border-line p-4">
-          <div className="relative min-w-52 flex-1">
+          <div className="relative w-full sm:w-auto sm:min-w-52 sm:flex-1">
             <Icon name="search" className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
             <Input value={cari} onChange={(e) => setCari(e.target.value)} placeholder={`Cari ${title.toLowerCase()}`} className="!py-2.5 pl-10" />
           </div>
@@ -136,7 +136,7 @@ export default function ResourcePage<T extends Row>({ title, desc, endpoint, col
           ))}
         </div>
         <DataState loading={loading} error={error} onRetry={reload} empty={!list.length} emptyProps={{ title: `Belum ada ${title.toLowerCase()}`, desc: state.q ? 'Tidak ada yang cocok dengan pencarian.' : 'Tambahkan data pertama.' }}>
-          <div className="hidden overflow-x-auto md:block">
+          <div className="hidden overflow-x-auto xl:block">
             <table className="w-full text-sm">
               <thead className="bg-surface text-left text-xs text-muted">
                 <tr>
@@ -164,7 +164,7 @@ export default function ResourcePage<T extends Row>({ title, desc, endpoint, col
               </tbody>
             </table>
           </div>
-          <ul className="divide-y divide-line md:hidden">
+          <ul className="divide-y divide-line xl:hidden">
             {list.map((item) => (
               <li key={item.id} className="flex items-center gap-3 px-4 py-3">
                 <div className="min-w-0 flex-1">{mobileRow(item)}</div>

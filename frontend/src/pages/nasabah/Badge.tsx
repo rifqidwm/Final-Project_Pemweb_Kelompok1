@@ -1,15 +1,20 @@
 import { useState } from 'react';
 import Icon from '../../components/Icon';
-import { Button, DataState, Modal, Progress, Skeleton, StatusBadge, cx } from '../../components/ui';
+import { Button, Chip, DataState, Modal, Progress, Skeleton, StatusBadge, cx } from '../../components/ui';
 import { useApi } from '../../hooks/useApi';
 import { useToast } from '../../hooks/useToast';
 import { api, pesanError } from '../../lib/api';
-import type { BadgeProgres as BadgeP, Merchandise, Klaim } from '../../lib/types';
-
-type MerchItem = Merchandise & { klaim: Klaim | null; badge: BadgeP };
 import { angka, berat, tanggal } from '../../lib/format';
 import { lockImg } from '../../lib/constants';
-import type { Daftar } from '../../lib/types';
+import type { BadgeProgres as BadgeP, Daftar, Klaim, Merchandise, StatusKlaim } from '../../lib/types';
+
+type MerchItem = Merchandise & { klaim: Klaim | null; badge: BadgeP };
+type FilterKlaim = '' | StatusKlaim;
+
+const FILTER_KLAIM: [FilterKlaim, string][] = [['', 'Semua'], ['DIAJUKAN', 'Diajukan'], ['SIAP_DIAMBIL', 'Siap diambil'], ['DIAMBIL', 'Diambil'], ['DITOLAK', 'Ditolak']];
+// Urutan tampil: yang perlu ditindaklanjuti (siap diambil) paling atas, lalu diajukan, diambil, ditolak.
+const URUT_KLAIM: Record<StatusKlaim, number> = { SIAP_DIAMBIL: 0, DIAJUKAN: 1, DIAMBIL: 2, DITOLAK: 3 };
+const urutMerch = (m: MerchItem): number => (m.klaim ? URUT_KLAIM[m.klaim.status] : 4);
 
 const satuan = (b: BadgeP, n: number): string => (b.tipeSyarat === 'TOTAL_GRAM_JENIS' ? berat(n) : b.tipeSyarat === 'MINGGU_AKTIF' ? `${n} minggu` : b.tipeSyarat === 'HARI_BERTURUT' ? `${n} hari` : `${angka(n)} item`);
 
@@ -19,9 +24,16 @@ export default function Badge() {
   const [pilih, setPilih] = useState<MerchItem | null>(null);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
+  const [filter, setFilter] = useState<FilterKlaim>('');
   const badges = data?.data || [];
   const terbuka = badges.filter((b) => b.dimiliki).length;
-  const merch: MerchItem[] = badges.flatMap((b) => b.merchandise.map((m) => ({ ...m, badge: b })));
+  // Merchandise yang sudah diklaim naik ke atas katalog.
+  const merch: MerchItem[] = badges.flatMap((b) => b.merchandise.map((m) => ({ ...m, badge: b }))).sort((a, b) => urutMerch(a) - urutMerch(b));
+  const diklaim = merch
+    .filter((m) => m.klaim)
+    .sort((a, b) => urutMerch(a) - urutMerch(b) || new Date(b.klaim!.dibuatPada).getTime() - new Date(a.klaim!.dibuatPada).getTime());
+  const jumlah = (s: FilterKlaim) => (s ? diklaim.filter((m) => m.klaim!.status === s).length : diklaim.length);
+  const klaimTampil = filter ? diklaim.filter((m) => m.klaim!.status === filter) : diklaim;
 
   const klaim = async () => {
     if (!pilih) return;
@@ -53,6 +65,42 @@ export default function Badge() {
       </section>
 
       <DataState loading={loading} error={error} onRetry={reload} skeleton={<div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-6">{Array.from({ length: 6 }).map((_, i) => <Skeleton key={i} className="h-48 rounded-3xl" />)}</div>}>
+        {diklaim.length > 0 && (
+          <section>
+            <div className="mb-4 flex flex-wrap items-end justify-between gap-2">
+              <h2 className="text-xl font-bold">Klaim saya</h2>
+              <p className="text-xs text-muted">Ambil di Sekretariat Bank Sampah ITS saat status <b>Siap diambil</b></p>
+            </div>
+            <div className="-mx-1 mb-4 flex gap-2 overflow-x-auto px-1 pb-1">
+              {FILTER_KLAIM.map(([v, l]) => (
+                <Chip key={l} active={filter === v} onClick={() => setFilter(v)}>{l} <span className="ml-1 opacity-70">{jumlah(v)}</span></Chip>
+              ))}
+            </div>
+            {klaimTampil.length ? (
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {klaimTampil.map((m) => (
+                  <article key={m.id} className="card flex items-start gap-4 p-4">
+                    <div className="grid size-16 shrink-0 place-items-center rounded-2xl bg-yellow-100 p-2">
+                      <img src={m.gambar} alt="" className="size-full object-contain" loading="lazy" />
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <p className="font-bold leading-tight">{m.nama}</p>
+                        <StatusBadge status={m.klaim!.status} className="shrink-0" />
+                      </div>
+                      <p className="mt-1 flex items-center gap-1 text-xs text-green-700"><Icon name="award" className="size-3.5" />Badge {m.badge.nama}</p>
+                      <p className="mt-0.5 text-xs text-muted">Diklaim {tanggal(m.klaim!.dibuatPada)}</p>
+                      {m.klaim!.catatan && <p className={cx('mt-2 text-xs', m.klaim!.status === 'DITOLAK' ? 'text-st-ditolak' : 'text-muted')}>{m.klaim!.status === 'DITOLAK' ? 'Alasan: ' : ''}{m.klaim!.catatan}</p>}
+                    </div>
+                  </article>
+                ))}
+              </div>
+            ) : (
+              <p className="rounded-3xl border border-dashed border-line p-6 text-center text-sm text-muted">Tidak ada klaim dengan status ini.</p>
+            )}
+          </section>
+        )}
+
         <section>
           <h2 className="mb-4 text-xl font-bold">Koleksi badge</h2>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">

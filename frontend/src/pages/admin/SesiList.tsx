@@ -33,12 +33,12 @@ export default function SesiList({ tinjauan }: { tinjauan: boolean }) {
     <div className="animate-fade">
       <PageHeader title={tinjauan ? 'Antrean Tinjauan' : 'Sesi Setor'} desc={data ? `${data.meta.total} sesi ${tinjauan ? 'menunggu keputusan admin, terlama di atas' : 'cocok dengan filter'}` : 'Memuat…'} />
       <Card className="mb-4 p-4">
-        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-[2fr_repeat(5,1fr)]">
-          <div className="relative">
+        <div className="grid grid-cols-2 gap-3 xl:grid-cols-[2fr_repeat(5,1fr)]">
+          <div className="relative col-span-2 md:col-span-1">
             <Icon name="search" className="absolute left-3.5 top-1/2 size-4 -translate-y-1/2 text-muted" />
             <Input value={cari} onChange={(e) => setCari(e.target.value)} placeholder="Cari kode sesi, nama, NRP, atau mesin" className="pl-10" aria-label="Cari" />
           </div>
-          {!tinjauan && <Select value={f.status} onChange={(e) => setF({ status: e.target.value })} placeholder="Status: Semua" options={opsi.data?.statusSesi || []} aria-label="Status" />}
+          {!tinjauan && <div className="col-span-2 md:col-span-1"><Select value={f.status} onChange={(e) => setF({ status: e.target.value })} placeholder="Status: Semua" options={opsi.data?.statusSesi || []} aria-label="Status" /></div>}
           <Select value={f.mesinId} onChange={(e) => setF({ mesinId: e.target.value })} placeholder="Mesin: Semua" options={opsi.data?.mesin || []} aria-label="Mesin" />
           <Select value={f.jenisId} onChange={(e) => setF({ jenisId: e.target.value })} placeholder="Jenis: Semua" options={opsi.data?.jenisSampah || []} aria-label="Jenis sampah" />
           <Input type="date" value={f.dari} onChange={(e) => setF({ dari: e.target.value })} aria-label="Dari tanggal" />
@@ -54,7 +54,7 @@ export default function SesiList({ tinjauan }: { tinjauan: boolean }) {
 
       <Card className="overflow-hidden">
         <DataState loading={loading} error={error} onRetry={reload} empty={!list.length} emptyProps={{ title: tinjauan ? 'Antrean kosong' : 'Belum ada sesi untuk filter ini', desc: tinjauan ? 'Semua sesi sudah diputuskan.' : 'Coba ubah status atau rentang tanggal, atau reset semua filter.', action: adaFilter ? <Button size="sm" variant="outline" onClick={reset}>Reset Filter</Button> : null }}>
-          <div className="hidden overflow-x-auto lg:block">
+          <div className="hidden overflow-x-auto xl:block">
             <table className="w-full text-sm">
               <thead className="bg-surface text-left text-xs text-muted">
                 <tr>
@@ -83,7 +83,7 @@ export default function SesiList({ tinjauan }: { tinjauan: boolean }) {
               </tbody>
             </table>
           </div>
-          <ul className="divide-y divide-line lg:hidden">
+          <ul className="divide-y divide-line xl:hidden">
             {list.map((s) => (
               <li key={s.id}><Link to={`/admin/sesi/${s.id}`} className="block px-4 py-3.5">
                 <div className="flex items-center justify-between"><b className="text-green-800">{s.kode}</b><StatusBadge status={s.status} /></div>
