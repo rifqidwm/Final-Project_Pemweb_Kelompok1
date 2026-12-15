@@ -30,9 +30,9 @@ Setiap anggota memegang satu irisan **full-stack**: halaman frontend, endpoint b
 | Anggota | NRP | Modul | Halaman | Aturan dan transaksi | Bagian ketentuan yang dipegang |
 |:-|:-|:-|:-|:-|:-|
 | **Rifqi Dwi Muslim** | 5027251077 | Landing dan Admin (monitoring, mesin) | Landing, Dashboard, Mesin dan Wadah, Jenis Sampah | BR-05 wadah penuh, isi wadah, transaksi kelola mesin | Dashboard auto refresh, junction `Wadah`, dropdown dari backend, komponen UI, fondasi API, koordinator README |
-| **Fatur** | | Admin (tinjauan dan katalog) | Tinjauan, Sesi Setor, Detail Sesi, Tenant dan Voucher, Badge dan Merch, Klaim Merch | BR-01, BR-12, T2 setujui sesi | List dengan pencarian, filter, urutan, pagination, ERD, migrasi, seed |
-| **Maitasya** | | Nasabah (alur setor) dan Kasir | Setor, Sesi live dan hasil, Validasi Kasir | BR-02, BR-03, BR-04, BR-08, T1 tutup sesi, T4 pakai kode | Proses bisnis dan percabangan, endpoint mesin IoT |
-| **Ganes** | | Nasabah (akun, poin, hadiah) | Masuk dan Daftar, Beranda, Riwayat dan Mutasi, Voucher, Badge dan Merch | BR-07, BR-09, BR-10, BR-11, T3 tukar voucher | Relasi induk detail, junction `UserBadge`, state memuat, kosong, error |
+| **Muhammad Faturrahman** | 5027251065 | Admin (tinjauan dan katalog) | Tinjauan, Sesi Setor, Detail Sesi, Tenant dan Voucher, Badge dan Merch, Klaim Merch | BR-01, BR-12, T2 setujui sesi | List dengan pencarian, filter, urutan, pagination, ERD, migrasi, seed |
+| **Maitasya Rohmatul Ula** | 5027251026 | Nasabah (alur setor) dan Kasir | Setor, Sesi live dan hasil, Validasi Kasir | BR-02, BR-03, BR-04, BR-08, T1 tutup sesi, T4 pakai kode | Proses bisnis dan percabangan, endpoint mesin IoT |
+| **Ganestri naura sawestri** | 5027251014 | Nasabah (akun, poin, hadiah) | Masuk dan Daftar, Beranda, Riwayat dan Mutasi, Voucher, Badge dan Merch | BR-07, BR-09, BR-10, BR-11, T3 tukar voucher | Relasi induk detail, junction `UserBadge`, state memuat, kosong, error |
 
 <details>
 <summary><b>Rincian file per anggota</b></summary>
