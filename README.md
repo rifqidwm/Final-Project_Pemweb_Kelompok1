@@ -1,293 +1,450 @@
-# SetorIn · Bank Sampah Pintar Kampus ITS
+# SetorIn, Bank Sampah Pintar Kampus ITS
 
-Final Project Pemrograman Web (ET234305). SetorIn menghubungkan mesin setor sampah berbasis IoT di kampus ITS dengan web: nasabah (mahasiswa, dosen, tendik) scan QR di mesin, memasukkan sampah daur ulang, lalu poinnya ditukar jadi **voucher diskon di mitra kantin** dan **badge yang membuka merchandise ITS**.
+Proyek Akhir **Pemrograman Web (ET234305)**, Semester 3, Departemen Teknologi Informasi ITS. **Kelompok 1.**
 
-> **Catatan IoT:** mesin hanya konsep. Di halaman sesi setor (`/app/sesi/:id`) ada panel **Simulasi Mesin IoT**: pilih jenis sampah, berat, hasil deteksi (yakin tinggi / ragu-ragu), lalu tekan *Simulasikan Sampah Masuk*. Panel ini memanggil `POST /api/sesi/:id/simulasi-item` (JWT pemilik sesi) yang memakai logika yang sama dengan endpoint mesin. Item juga bisa dikirim seperti mesin sungguhan lewat **Postman** (`docs/SetorIn.postman_collection.json`, folder 3) atau **CLI** `npm run kirim-item`.
+SetorIn menghubungkan mesin setor sampah berbasis IoT di kampus ITS dengan aplikasi web. Nasabah memindai QR di mesin, memasukkan sampah daur ulang, lalu poinnya bisa ditukar menjadi **voucher diskon di 4 kantin ITS**. Badge yang terkumpul membuka **merchandise ITS**.
 
-**Stack:** seluruh kode ditulis dalam **TypeScript** (mode `strict`).
+![Landing SetorIn](docs/screenshots/01-umum/01-landing.jpg)
+
+## Daftar isi
+
+1. [Kontribusi anggota](#1-kontribusi-anggota)
+2. [Tautan repositori](#2-tautan-repositori)
+3. [Analisis singkat](#3-analisis-singkat)
+4. [Proses bisnis](#4-proses-bisnis)
+5. [Database dan ERD](#5-database-dan-erd)
+6. [Aturan bisnis dan transaksi](#6-aturan-bisnis-dan-transaksi)
+7. [API Express](#7-api-express)
+8. [Frontend React](#8-frontend-react)
+9. [Dashboard monitoring](#9-dashboard-monitoring)
+10. [Cara menjalankan](#10-cara-menjalankan)
+11. [Skenario uji dan bukti](#11-skenario-uji-dan-bukti)
+12. [Tangkapan layar](#12-tangkapan-layar)
+13. [Pemenuhan ketentuan](#13-pemenuhan-ketentuan)
+14. [Struktur folder](#14-struktur-folder)
+
+## 1. Kontribusi anggota
+
+Setiap anggota memegang satu irisan **full-stack**: halaman frontend, endpoint backend, dan aturan bisnis di baliknya. Modul admin dibagi antara Rifqi dan Fatur, modul nasabah dibagi antara Maitasya dan Ganes.
+
+| Anggota | NRP | Modul | Halaman | Aturan dan transaksi | Bagian ketentuan yang dipegang |
+|:-|:-|:-|:-|:-|:-|
+| **Rifqi Dwi Muslim** | 5027251077 | Landing dan Admin (monitoring, mesin) | Landing, Dashboard, Mesin dan Wadah, Jenis Sampah | BR-05 wadah penuh, isi wadah, transaksi kelola mesin | Dashboard auto refresh, junction `Wadah`, dropdown dari backend, komponen UI, fondasi API, koordinator README |
+| **Fatur** | | Admin (tinjauan dan katalog) | Tinjauan, Sesi Setor, Detail Sesi, Tenant dan Voucher, Badge dan Merch, Klaim Merch | BR-01, BR-12, T2 setujui sesi | List dengan pencarian, filter, urutan, pagination, ERD, migrasi, seed |
+| **Maitasya** | | Nasabah (alur setor) dan Kasir | Setor, Sesi live dan hasil, Validasi Kasir | BR-02, BR-03, BR-04, BR-08, T1 tutup sesi, T4 pakai kode | Proses bisnis dan percabangan, endpoint mesin IoT |
+| **Ganes** | | Nasabah (akun, poin, hadiah) | Masuk dan Daftar, Beranda, Riwayat dan Mutasi, Voucher, Badge dan Merch | BR-07, BR-09, BR-10, BR-11, T3 tukar voucher | Relasi induk detail, junction `UserBadge`, state memuat, kosong, error |
+
+<details>
+<summary><b>Rincian file per anggota</b></summary>
+
+| Anggota | Frontend (`frontend/src`) | Backend (`backend/src`) |
+|:-|:-|:-|
+| Rifqi | `pages/Landing.tsx`, `pages/admin/Dashboard.tsx`, `pages/admin/Mesin.tsx`, `pages/admin/JenisSampah.tsx`, `components/ui.tsx`, `components/MesinCard.tsx`, `components/Icon.tsx`, `hooks/useApi.ts`, `hooks/useSlidingPill.ts`, `layouts/AdminLayout.tsx`, `lib/api.ts`, `lib/types.ts`, `index.css` | `routes/dashboard.routes.ts`, `routes/mesin.routes.ts` (CRUD mesin, kosongkan wadah, API key), `routes/opsi.routes.ts`, CRUD jenis sampah di `routes/master.routes.ts`, `lib/crud.ts`, `lib/query.ts`, `middleware/auth.ts`, `app.ts` |
+| Fatur | `pages/admin/SesiList.tsx`, `pages/admin/SesiDetail.tsx`, `pages/admin/TenantVoucher.tsx`, `pages/admin/BadgeMerch.tsx`, `pages/admin/Klaim.tsx`, `components/ResourcePage.tsx`, `components/LogTimeline.tsx` | list, setujui, tolak di `routes/sesi.routes.ts`, `setujuiSesi` dan `tolakSesi` di `services/sesi.service.ts`, CRUD tenant, voucher, badge, merch di `routes/master.routes.ts`, `ubahStatusKlaim` di `services/merch.service.ts`, `prisma/schema.prisma`, migrasi, `prisma/seed.ts` |
+| Maitasya | `pages/nasabah/Setor.tsx`, `pages/nasabah/SesiDetail.tsx`, `pages/tenant/Validasi.tsx`, `layouts/KasirLayout.tsx`, `components/QrCode.tsx` | `bukaSesi`, `terimaItem`, `tutupSesi`, `sapuSesiKedaluwarsa` di `services/sesi.service.ts`, endpoint buka, detail, tutup, simulasi item di `routes/sesi.routes.ts`, endpoint mesin IoT di `routes/mesin.routes.ts`, `pakaiKode` di `services/voucher.service.ts`, endpoint kasir, `scripts/kirim-item.ts` |
+| Ganes | `pages/Login.tsx`, `pages/nasabah/Beranda.tsx`, `pages/nasabah/Riwayat.tsx`, `pages/nasabah/Voucher.tsx`, `pages/nasabah/Badge.tsx`, `layouts/NasabahLayout.tsx`, `components/SesiItem.tsx` | `routes/auth.routes.ts`, ringkasan, mutasi, voucher, kode saya, badge, klaim di `routes/nasabah.routes.ts`, `tukarVoucher` dan `sapuKodeKedaluwarsa` di `services/voucher.service.ts`, `services/badge.service.ts`, `ajukanKlaim` di `services/merch.service.ts` |
+
+</details>
+
+## 2. Tautan repositori
+
+| Bagian | Tautan |
+|:-|:-|
+| Repositori utama (frontend dan backend dalam satu repo) | https://github.com/rifqidwm/Final-Project_Pemweb_Kelompok1 |
+| Backend (Express, Prisma) | https://github.com/rifqidwm/Final-Project_Pemweb_Kelompok1/tree/main/backend |
+| Frontend (React, Vite) | https://github.com/rifqidwm/Final-Project_Pemweb_Kelompok1/tree/main/frontend |
+| Koleksi Postman | [`docs/SetorIn.postman_collection.json`](docs/SetorIn.postman_collection.json) |
+
+**Teknologi.** Seluruh kode ditulis dalam **TypeScript** mode `strict`.
 
 | Bagian | Teknologi |
-|---|---|
-| Backend | **Express 5** + TypeScript, Prisma 7 (`@prisma/adapter-pg`), PostgreSQL lokal atau **Neon**, zod, JWT, bcrypt. Dev pakai `tsx watch`, build pakai `tsc` ke `dist/` |
-| Frontend | **React 19** + TypeScript (`.tsx`), Vite 7, React Router 7, Tailwind CSS 4. Build menjalankan `tsc --noEmit` lalu `vite build` |
+|:-|:-|
+| Backend | Express 5, Prisma 7 dengan `@prisma/adapter-pg`, PostgreSQL lokal atau Neon, zod, JWT, bcrypt |
+| Frontend | React 19, Vite 7, React Router 7, Tailwind CSS 4, Fetch API |
 
-![Landing](docs/screenshots/01-landing.jpg)
+## 3. Analisis singkat
 
----
-
-## 1. Analisis singkat
-
-| | |
-|---|---|
-| **Masalah** | Sampah botol, plastik, kardus, kertas, dan kaleng di kampus bercampur dan berakhir di TPS. Warga kampus tidak punya insentif untuk memilah. Program bank sampah manual butuh petugas timbang dan pencatatan kertas. |
-| **Solusi** | Mesin setor di titik kampus (Lobi DTI, Perpustakaan Pusat, Kantin Pusat). Mesin mendeteksi jenis dan berat, web mencatat sesi, menghitung poin, dan mengatur penukaran voucher serta klaim merchandise. |
-| **Aktor** | **Nasabah** (setor, tukar voucher, klaim merch), **Tenant kantin** (validasi kode voucher), **Admin pengelola** (tinjau sesi, kelola mesin dan master data, pantau dashboard), **Mesin IoT** (kirim item lewat API key). |
+| Aspek | Penjelasan |
+|:-|:-|
+| **Masalah** | Botol, plastik, kardus, kertas, dan kaleng di kampus tercampur lalu berakhir di TPS. Warga kampus tidak punya insentif untuk memilah. Bank sampah manual butuh petugas timbang dan pencatatan di kertas. |
+| **Pengguna** | **Nasabah** (mahasiswa, dosen, tendik) menyetor dan menukar poin. **Kasir kantin** memvalidasi kode voucher. **Admin pengelola** meninjau setoran, mengelola mesin dan data master, serta memantau dashboard. **Mesin IoT** mengirim item lewat API key. |
+| **Solusi** | Mesin setor di titik kampus mendeteksi jenis dan berat sampah. Web mencatat sesi setor, menghitung poin, menjalankan tinjauan admin untuk deteksi yang meragukan, serta mengatur penukaran voucher dan klaim merchandise. |
+| **Hasil yang ingin dicapai** | Sampah terpilah dari sumbernya, nasabah hemat uang makan, kantin mendapat pelanggan, dan kampus punya data sampah per jenis, per mesin, dan per departemen. |
 | **Mitra kantin** | Kantin Pusat ITS, Kantin Biologi ITS, Kantin Teknik Fisika ITS, Kantin Teknik Mesin ITS. |
 
-### Pemenuhan brief
+**Catatan IoT.** Mesin fisik masih konsep. Di halaman sesi setor (`/app/sesi/:id`) ada panel **Mode simulasi IoT** untuk memasukkan item. Panel ini memanggil `POST /api/sesi/:id/simulasi-item` yang memakai logika yang sama dengan endpoint mesin `POST /api/mesin/:kode/item`. Item juga bisa dikirim seperti mesin sungguhan lewat Postman atau skrip `scripts/kirim-item.ts`.
 
-| Ketentuan | Implementasi |
-|---|---|
-| Proses bisnis ≥ 4 status + percabangan + aksi per status | `SesiSetor`: DIBUKA, DITINJAU, DIVERIFIKASI, DITOLAK, KEDALUWARSA. Percabangan saat tutup sesi (lihat bagian 2). Proses pendukung: `KodeVoucher` (AKTIF, DIPAKAI, KEDALUWARSA) dan `KlaimMerch` (DIAJUKAN, SIAP_DIAMBIL, DIAMBIL, DITOLAK). |
-| PostgreSQL + Prisma, ≥ 4 tabel | 16 tabel, Prisma 7 + `@prisma/adapter-pg`. |
-| Relasi parent-detail | `SesiSetor` → `ItemTerdeteksi` (cascade). |
-| Many-to-many + junction | `Mesin` ↔ `JenisSampah` lewat `Wadah` (berisi kapasitas dan isi). `User` ↔ `Badge` lewat `UserBadge`. |
-| ERD, migration, seed | Bagian 3, `backend/prisma/migrations`, `backend/prisma/seed.ts`. |
-| Aturan backend | BR-01 s.d. BR-12 (bagian 4): transisi status dibatasi, batas harian dicek dari data, double action dicegah dengan `updateMany` bersyarat + isolasi `Serializable`. |
-| Transaksi DB multi-record + log + rollback | T1 s.d. T4 (bagian 5), semua lewat `prisma.$transaction`. |
-| Express API CRUD + list dengan search, filter, sort, pagination | `GET /api/sesi` (q, status, mesinId, jenisId, dari, sampai, sort, order, page, limit). CRUD mesin, jenis sampah, tenant, voucher, badge, merchandise. |
-| Dropdown dari backend | `GET /api/opsi` (departemen, jenis, mesin, tenant, badge, status, tipe syarat, kategori, opsi sort). |
-| React Router + Tailwind | React 19 + TypeScript, React Router 7, Tailwind 4. |
-| Halaman list, detail (URL param), form, dashboard | `/admin/sesi`, `/admin/sesi/:id`, `/app/sesi/:id`, form login/daftar/CRUD/tolak sesi, `/admin`. |
-| Komponen, props, useState, useEffect, Fetch API | `src/components/ui.tsx` (props bertipe), hook generik `useApi<T>` (Fetch + AbortController + polling), tipe respons API di `src/lib/types.ts`. |
-| State loading, empty, error, validasi API | `ListSkeleton`, `EmptyState` (maskot), `ErrorState` (tombol Coba Lagi), error per field dari respons `{ message, errors }`. |
-| Dashboard per kategori/status, auto refresh | `/admin` polling 10 detik, filter tanggal dan mesin. Angka per status = jumlah di list sesi dengan filter yang sama (klik status membuka list terfilter). |
+## 4. Proses bisnis
 
----
+Proses utama adalah **sesi setor** (`SesiSetor`) dengan **5 status** dan **satu percabangan** saat sesi ditutup.
 
-## 2. Proses bisnis
+![Alur status sesi setor](docs/alur-status-sesi.png)
 
-```mermaid
-stateDiagram-v2
-    [*] --> DIBUKA: Nasabah scan QR, mesin & user bebas
-    DIBUKA --> DIVERIFIKASI: Tutup, semua item lolos ambang & batas harian
-    DIBUKA --> DITINJAU: Tutup, ada item keyakinan rendah (BR-03) atau lewat batas harian (BR-04)
-    DIBUKA --> KEDALUWARSA: Tutup tanpa item / auto close 2 menit tanpa item
-    DITINJAU --> DIVERIFIKASI: Admin setujui (poin dikredit)
-    DITINJAU --> DITOLAK: Admin tolak (alasan wajib)
-    DIVERIFIKASI --> [*]
-    DITOLAK --> [*]
-    KEDALUWARSA --> [*]
+| Status | Arti | Tindakan yang diizinkan | Oleh |
+|:-|:-|:-|:-|
+| `DIBUKA` | Nasabah sedang menyetor di mesin | Mesin mengirim item, nasabah menekan Selesai Setor, sistem menutup otomatis setelah 2 menit tanpa item | Mesin, Nasabah, Sistem |
+| `DITINJAU` | Ada item meragukan atau batas harian terlampaui | Admin menyetujui, admin menolak dengan alasan | Admin |
+| `DIVERIFIKASI` | Setoran sah, poin masuk saldo | Tidak ada (status akhir) | |
+| `DITOLAK` | Setoran ditolak admin | Tidak ada (status akhir) | |
+| `KEDALUWARSA` | Sesi ditutup tanpa item | Tidak ada (status akhir) | |
+
+**Percabangan saat sesi ditutup.** Jika semua item lolos ambang keyakinan dan total hari itu masih di bawah batas harian, sesi langsung `DIVERIFIKASI` dan poin masuk. Jika ada item dengan keyakinan di bawah ambang (BR-03) atau batas harian terlampaui (BR-04), sesi masuk `DITINJAU` dan poin ditahan sampai admin memutuskan.
+
+**Proses pendukung.**
+
+| Entitas | Alur status |
+|:-|:-|
+| `KodeVoucher` | `AKTIF` menjadi `DIPAKAI` saat dipakai kasir kantin pemilik, atau `AKTIF` menjadi `KEDALUWARSA` lewat sweeper setelah 7 hari (kuota kembali, poin tidak) |
+| `KlaimMerch` | `DIAJUKAN` menjadi `SIAP_DIAMBIL` lalu `DIAMBIL`, atau `DIAJUKAN` menjadi `DITOLAK` (stok kembali) |
+| `Mesin` | `AKTIF`, `PENUH` (otomatis saat wadah tidak muat), `NONAKTIF` (diatur admin) |
+
+## 5. Database dan ERD
+
+PostgreSQL (lokal atau **Neon**) dengan **Prisma 7**. Aplikasi memakai **16 tabel**.
+
+![ERD SetorIn](docs/ERD-SetorIn.png)
+
+File sumber ERD yang bisa diedit: [`docs/ERD-SetorIn.drawio`](docs/ERD-SetorIn.drawio).
+
+| Kebutuhan | Implementasi |
+|:-|:-|
+| **Relasi induk detail** | `SesiSetor` (induk) dan `ItemTerdeteksi` (detail). Satu sesi berisi banyak item dengan jenis dan berat berbeda. Hapus induk ikut menghapus detail (`onDelete: Cascade`). |
+| **Many-to-many lewat tabel penghubung** | `Mesin` dan `JenisSampah` lewat `Wadah` (menyimpan `kapasitasGram` dan `terisiGram`, unik per pasangan `mesinId` dan `jenisSampahId`). `User` dan `Badge` lewat `UserBadge` (kunci gabungan `userId` dan `badgeId`). |
+| **Log** | `LogStatus` mencatat setiap perubahan status sesi, kode voucher, klaim, dan mesin beserta pelakunya. |
+| **Migrasi** | `backend/prisma/migrations/20261203000000_init/migration.sql` |
+| **Seed** | `backend/prisma/seed.ts`: 7 departemen, 15 akun (10 nasabah, 1 admin, 4 kasir), 5 jenis sampah, 4 mesin, 14 wadah, 4 kantin, 8 voucher, 6 badge, 11 merchandise, dan sekitar 100 sesi setor beserta item, mutasi poin, kode voucher, klaim, dan log. |
+
+## 6. Aturan bisnis dan transaksi
+
+### Aturan di backend
+
+Tiga jenis aturan yang diminta ketentuan semuanya diterapkan di backend:
+
+| Jenis aturan | Kode | Aturan | Respons jika gagal |
+|:-|:-|:-|:-|
+| **Batasi perpindahan status** | BR-01 | Transisi sesi hanya sesuai tabel `TRANSISI_SESI` di `config/rules.ts` | 409 |
+| | BR-12 | Menolak sesi atau klaim wajib menyertakan alasan | 400 |
+| **Periksa batas dari data tersimpan** | BR-03 | Item dengan keyakinan di bawah `minConfidence` jenisnya membuat sesi masuk `DITINJAU` | |
+| | BR-04 | Batas harian 50 item atau 500 poin, dihitung dari sesi terverifikasi hari ini (WIB) | masuk `DITINJAU` |
+| | BR-05 | Wadah yang tidak muat menolak item dan mesin berubah `PENUH` | 422 |
+| | BR-07 | Tukar voucher butuh saldo cukup, kuota tersedia, voucher aktif dan belum lewat masa berlaku | 422 |
+| | BR-11 | Klaim merchandise butuh badge terkait dan stok tersedia | 403 atau 409 |
+| **Cegah tindakan ganda atau bertentangan** | BR-02 | Satu sesi `DIBUKA` per nasabah dan per mesin | 409 |
+| | BR-07 | Maksimal satu kode `AKTIF` per voucher per nasabah | 409 |
+| | BR-08 | Kode voucher hanya sekali pakai dan hanya di kantin pemiliknya | 403 atau 409 |
+| | BR-10 | Badge diberikan sekali (kunci gabungan `UserBadge`) | |
+| | Lainnya | Menyetujui sesi yang sudah diputuskan, menghapus data yang sudah dipakai transaksi | 409 |
+| Lainnya | BR-06 | Poin per item dikunci di `poinSaatItu`, perubahan harga tidak mengubah riwayat | |
+| | BR-09 | Kode kedaluwarsa mengembalikan kuota, poin tidak kembali | |
+
+Pencegahan aksi ganda memakai **update bersyarat** (`updateMany` dengan kondisi status atau stok, lalu cek jumlah baris yang berubah) dan isolasi **Serializable** pada transaksi yang rawan balapan.
+
+Format error selalu sama:
+
+```json
+{ "message": "Data yang dikirim belum valid", "errors": { "alasan": "Alasan penolakan wajib diisi" } }
 ```
 
-| Status | Aksi yang diizinkan | Oleh |
-|---|---|---|
-| DIBUKA | Mesin kirim item, nasabah tutup sesi, sistem auto close (2 menit idle) | Mesin, Nasabah, Sistem |
-| DITINJAU | Setujui, Tolak dengan alasan | Admin |
-| DIVERIFIKASI | Tidak ada (final). Poin masuk saldo, badge dievaluasi | |
-| DITOLAK | Tidak ada (final) | |
-| KEDALUWARSA | Tidak ada (final) | |
+### Transaksi basis data
 
-**Kode voucher:** AKTIF → DIPAKAI (kasir tenant pemilik) atau AKTIF → KEDALUWARSA (sweeper, kuota dikembalikan, poin tidak).
-**Klaim merch:** DIAJUKAN → SIAP_DIAMBIL → DIAMBIL, atau DIAJUKAN → DITOLAK (stok dikembalikan, boleh klaim ulang).
-
----
-
-## 3. ERD
-
-```mermaid
-erDiagram
-    Departemen ||--o{ User : memiliki
-    Tenant ||--o| User : "akun kasir"
-    User ||--o{ SesiSetor : membuka
-    Mesin ||--o{ SesiSetor : dipakai
-    SesiSetor ||--o{ ItemTerdeteksi : "detail"
-    JenisSampah ||--o{ ItemTerdeteksi : jenis
-    Mesin ||--o{ Wadah : punya
-    JenisSampah ||--o{ Wadah : "junction M:N"
-    User ||--o{ MutasiPoin : saldo
-    SesiSetor ||--o{ MutasiPoin : kredit
-    KodeVoucher ||--o| MutasiPoin : debit
-    Tenant ||--o{ Voucher : menerbitkan
-    Voucher ||--o{ KodeVoucher : ditukar
-    User ||--o{ KodeVoucher : memiliki
-    User ||--o{ UserBadge : meraih
-    Badge ||--o{ UserBadge : "junction M:N"
-    JenisSampah |o--o{ Badge : syarat
-    Badge ||--o{ Merchandise : membuka
-    User ||--o{ KlaimMerch : mengajukan
-    Merchandise ||--o{ KlaimMerch : diklaim
-    User |o--o{ LogStatus : pelaku
-
-    User { int id PK string email UK Role role int saldoPoin int departemenId FK int tenantId FK,UK }
-    Mesin { int id PK string kode UK StatusMesin status string apiKeyHash }
-    JenisSampah { int id PK string kode UK int poinPerItem float minConfidence bool aktif }
-    Wadah { int id PK int mesinId FK int jenisSampahId FK int terisiGram int kapasitasGram }
-    SesiSetor { int id PK string kode UK StatusSesi status int totalItem int totalGram int totalPoin string alasanTinjauan string alasanTolak datetime itemTerakhir }
-    ItemTerdeteksi { int id PK int sesiId FK int jenisSampahId FK int beratGram float confidence int poinSaatItu }
-    MutasiPoin { int id PK TipeMutasi tipe int jumlah int saldoSetelah int sesiId FK int kodeVoucherId FK,UK }
-    Tenant { int id PK string nama UK bool aktif }
-    Voucher { int id PK int tenantId FK int biayaPoin int kuota datetime berlakuSampai bool aktif }
-    KodeVoucher { int id PK string kode UK StatusKode status datetime kedaluwarsaPada }
-    Badge { int id PK string kode UK TipeSyarat tipeSyarat int nilaiSyarat }
-    UserBadge { int userId PK,FK int badgeId PK,FK datetime diraihPada }
-    Merchandise { int id PK int badgeId FK int stok }
-    KlaimMerch { int id PK int userId FK int merchandiseId FK StatusKlaim status }
-    LogStatus { int id PK string entitas int entitasId string dari string ke string catatan }
-    Departemen { int id PK string nama UK string fakultas }
-```
-
----
-
-## 4. Aturan bisnis di backend
-
-| Kode | Aturan | Respons gagal |
-|---|---|---|
-| BR-01 | Transisi status hanya sesuai tabel di atas | 409 |
-| BR-02 | Satu sesi DIBUKA per nasabah dan per mesin | 409 "Mesin sedang dipakai" |
-| BR-03 | Item dengan `confidence < minConfidence` jenisnya membuat sesi masuk DITINJAU | |
-| BR-04 | Batas harian 50 item atau 500 poin (dihitung dari sesi terverifikasi hari ini, zona WIB) → DITINJAU | |
-| BR-05 | Wadah penuh menolak item, mesin berubah PENUH | 422 |
-| BR-06 | Poin per item dikunci di `poinSaatItu`, perubahan harga jenis tidak mengubah riwayat | |
-| BR-07 | Tukar voucher: saldo cukup, kuota > 0, voucher aktif dan dalam masa berlaku, maksimal 1 kode AKTIF per voucher per nasabah | 409 / 422 |
-| BR-08 | Kode dipakai sekali, sebelum kedaluwarsa, hanya oleh tenant pemilik voucher | 403 / 409 |
-| BR-09 | Kode kedaluwarsa mengembalikan kuota, poin tidak kembali | |
-| BR-10 | Badge diberikan sekali (`@@id([userId, badgeId])`) | |
-| BR-11 | Klaim merch butuh badge, belum pernah klaim aktif, stok tersedia | 403 / 409 |
-| BR-12 | Tolak sesi dan tolak klaim wajib menyertakan alasan | 400 |
-| Lain | Hapus data yang sudah dipakai transaksi ditolak (jenis, mesin, tenant, voucher, badge, merch). Kapasitas wadah 1.000 s.d. 200.000 g. Email daftar wajib domain ITS. | 409 / 400 |
-
-Format error konsisten: `{ "message": "...", "errors": { "field": "pesan" } }`.
-
----
-
-## 5. Transaksi database
+Semua transaksi memakai `prisma.$transaction`. Setiap pengecekan yang gagal melempar error di dalam transaksi sehingga **seluruh perubahan dari aksi itu dibatalkan (rollback)**, termasuk log.
 
 | Kode | Aksi | Record yang berubah dalam satu transaksi |
-|---|---|---|
-| T1 | Tutup sesi `POST /api/sesi/:id/tutup` (juga auto close) | `SesiSetor` (klaim atomik `updateMany where status=DIBUKA`), `User.saldoPoin`, `MutasiPoin` MASUK, `UserBadge` baru, `LogStatus` |
-| T2 | Setujui sesi `POST /api/sesi/:id/setujui` | `SesiSetor`, `User.saldoPoin`, `MutasiPoin`, `UserBadge`, `LogStatus` |
-| T3 | Tukar voucher `POST /api/voucher/:id/tukar` (Serializable) | `Voucher.kuota` (decrement bersyarat `kuota > 0`), `User.saldoPoin` (decrement bersyarat `saldo >= biaya`), `KodeVoucher`, `MutasiPoin` KELUAR, `LogStatus` |
-| T4 | Pakai kode `POST /api/kode-voucher/pakai` | `KodeVoucher` (bersyarat AKTIF dan belum lewat), `LogStatus` |
-| Lain | Terima item mesin, kosongkan wadah, klaim merch, ubah status klaim, sweeper kedaluwarsa | beberapa tabel + log |
+|:-|:-|:-|
+| **T1** | Tutup sesi `POST /api/sesi/:id/tutup` (juga auto close) | `SesiSetor` status dan total, `User.saldoPoin`, `MutasiPoin` masuk, `UserBadge` baru, `LogStatus` |
+| **T2** | Setujui sesi `POST /api/sesi/:id/setujui` | `SesiSetor`, `User.saldoPoin`, `MutasiPoin`, `UserBadge`, `LogStatus` |
+| **T3** | Tukar voucher `POST /api/voucher/:id/tukar` (Serializable) | `Voucher.kuota` berkurang, `User.saldoPoin` berkurang, `KodeVoucher` baru, `MutasiPoin` keluar, `LogStatus` |
+| **T4** | Pakai kode `POST /api/kode-voucher/pakai` | `KodeVoucher` status, `LogStatus` |
+| Lainnya | Terima item mesin, tambah dan ubah mesin, kosongkan wadah, klaim merchandise, ubah status klaim | beberapa tabel beserta log |
 
-**Rollback:** setiap pengecekan yang gagal melempar error di dalam `$transaction`, sehingga semua perubahan sebelumnya dibatalkan. Contoh: di T3 kuota sudah dikurangi, lalu saldo ternyata kurang → error 422 dan kuota kembali seperti semula (uji UT-07).
+Contoh rollback pada T3: kuota voucher sudah dikurangi, lalu saldo ternyata kurang. Error 422 dilempar dan kuota kembali seperti semula.
 
----
+## 7. API Express
 
-## 6. Endpoint utama
+Semua endpoint berada di bawah `/api`. Login memakai JWT di header `Authorization: Bearer <token>`. Mesin IoT memakai header `X-API-Key`.
 
-| Method | Endpoint | Role |
-|---|---|---|
-| POST | `/api/auth/login`, `/api/auth/register` · GET `/api/auth/me` | publik / login |
-| GET | `/api/opsi` (dropdown), `/api/opsi/statistik` (landing) | publik |
-| GET/POST | `/api/sesi` (list dengan search, filter, sort, pagination / buka sesi) | nasabah, admin |
-| GET | `/api/sesi/aktif`, `/api/sesi/:id` | nasabah, admin |
-| POST | `/api/sesi/:id/tutup`, `/setujui`, `/tolak` | nasabah / admin |
-| POST | `/api/mesin/:kode/item` (header `X-API-Key`) · GET `/api/mesin/:kode/sesi-aktif` | mesin IoT |
-| CRUD | `/api/mesin` (+ `/:id/kosongkan`, `/:id/api-key`), `/api/jenis-sampah`, `/api/tenant`, `/api/admin/voucher`, `/api/badge`, `/api/admin/merch` | admin (GET sebagian untuk login) |
-| GET/POST | `/api/voucher`, `/api/voucher/:id/tukar`, `/api/kode-voucher/saya` | nasabah |
-| GET/POST | `/api/kode-voucher/cek/:kode`, `/api/kode-voucher/pakai`, `/api/tenant/riwayat` | tenant |
-| GET | `/api/poin/mutasi`, `/api/badge/progres`, `/api/me/ringkasan` | nasabah |
-| GET/POST/PATCH | `/api/merch`, `/api/merch/:id/klaim`, `/api/klaim-merch`, `/api/klaim-merch/:id` | nasabah / admin |
-| GET | `/api/dashboard/ringkasan` (filter sama dengan list sesi), `/api/log` | admin |
+| Method | Endpoint | Akses |
+|:-|:-|:-|
+| POST | `/auth/login`, `/auth/register` | publik |
+| GET | `/auth/me` | login |
+| GET | `/opsi` (semua dropdown), `/opsi/statistik` (angka landing) | publik |
+| GET | `/sesi` **(list utama: `q`, `status`, `mesinId`, `jenisId`, `dari`, `sampai`, `sort`, `order`, `page`, `limit`)** | nasabah, admin |
+| POST | `/sesi` (buka sesi) | nasabah |
+| GET | `/sesi/aktif`, `/sesi/:id` | nasabah, admin |
+| POST | `/sesi/:id/simulasi-item`, `/sesi/:id/tutup` | nasabah |
+| POST | `/sesi/:id/setujui`, `/sesi/:id/tolak` | admin |
+| POST, GET | `/mesin/:kode/item`, `/mesin/:kode/sesi-aktif` | mesin IoT |
+| CRUD | `/mesin` (ditambah `/:id/kosongkan`, `/:id/api-key`), `/jenis-sampah`, `/tenant`, `/admin/voucher`, `/badge`, `/admin/merch` | admin (GET sebagian untuk semua yang login) |
+| GET, POST | `/voucher`, `/voucher/:id/tukar`, `/kode-voucher/saya` | nasabah |
+| GET, POST | `/kode-voucher/cek/:kode`, `/kode-voucher/pakai`, `/tenant/riwayat` | kasir |
+| GET | `/me/ringkasan`, `/poin/mutasi`, `/badge/progres`, `/merch` | nasabah |
+| POST, GET, PATCH | `/merch/:id/klaim`, `/klaim-merch`, `/klaim-merch/:id` | nasabah, admin |
+| GET | `/dashboard/ringkasan`, `/log` | admin |
 
----
+**List dengan pencarian, filter, urutan, dan pagination.** `GET /api/sesi` dan semua list CRUD (jenis sampah, mesin, tenant, voucher, badge, merchandise) menerima `q`, filter per kolom, `sort` dan `order` (hanya kolom yang ada di whitelist), serta `page` dan `limit` (maksimal 100). Respons berisi `data` dan `meta` (`page`, `limit`, `total`, `totalPages`).
 
-## 7. Cara menjalankan
+**Dropdown dari backend.** Semua pilihan dropdown (departemen, jenis sampah, mesin, kantin, badge, status, kategori, opsi urutan) diambil dari `GET /api/opsi` dalam format `{ value, label }`.
 
-**Prasyarat:** Node.js 20+, PostgreSQL 14+ lokal **atau** database Neon.
+## 8. Frontend React
 
-### Backend (Express + TypeScript)
+| Kebutuhan | Implementasi |
+|:-|:-|
+| **React Router** | Route publik `/`, `/masuk`, `/daftar`. Nasabah di `/app/*`, kasir di `/kasir`, admin di `/admin/*`. Komponen `Guard` mengalihkan pengguna yang belum login atau salah peran. |
+| **Halaman daftar** | `/admin/sesi`, `/admin/tinjauan`, `/app/riwayat`, Mesin, Jenis Sampah, Tenant dan Voucher, Badge dan Merch |
+| **Detail dengan parameter URL** | `/admin/sesi/:id`, `/app/sesi/:id` |
+| **Formulir** | Daftar akun, tambah dan ubah mesin, form CRUD data master, tolak sesi, validasi kode kasir |
+| **Dashboard** | `/admin` |
+| **Komponen dan props** | `components/ui.tsx` (Button, Card, Field, Input, Select, Modal, Pagination, StatCard, DataState) dengan props bertipe, `ResourcePage<T>` generik untuk halaman CRUD |
+| **useState, useEffect, Fetch API** | Fungsi `api()` di `lib/api.ts` membungkus `fetch` (token, JSON, error). Hook `useApi<T>` memakai `useState` dan `useEffect` untuk memuat data, membatalkan request lama dengan `AbortController`, dan polling. |
+| **Status memuat, kosong, error** | `DataState` menampilkan skeleton saat memuat, `EmptyState` saat data kosong, `ErrorState` dengan tombol Coba lagi saat gagal |
+| **Pesan error dan validasi dari API** | Pesan `errors` per field dari backend tampil tepat di bawah input yang salah |
+| **Tailwind CSS** | Tailwind 4 dengan token warna dan tipografi dari desain Figma di `index.css`. Tampilan nasabah dan admin responsif untuk desktop dan HP. |
+
+## 9. Dashboard monitoring
+
+Halaman `/admin` mengambil data dari `GET /api/dashboard/ringkasan` dan **diperbarui otomatis setiap 10 detik** (polling hanya saat tab sedang dibuka). Filter tanggal dan mesin disimpan di URL.
+
+Isi dashboard:
+
+* Kartu ringkasan: total sesi, sampah terverifikasi, poin diterbitkan dan ditukar, antrean tinjauan
+* **Sesi per status** (klik status membuka list sesi dengan filter yang sama)
+* **Sampah terverifikasi per jenis**
+* Isi wadah per mesin, voucher terpakai per kantin, leaderboard departemen
+* Tren sesi 14 hari terakhir dan antrean tinjauan
+
+Rekap dihitung di PostgreSQL dengan `groupBy` dan `aggregate` atas **seluruh data yang cocok dengan filter**, bukan hanya data di satu halaman. Filter dashboard memakai fungsi `filterSesi()` yang sama dengan list sesi, sehingga angkanya selalu cocok.
+
+## 10. Cara menjalankan
+
+**Prasyarat:** Node.js 20 atau lebih baru, PostgreSQL 14 atau lebih baru (lokal) **atau** database Neon.
+
+### Backend
 
 ```bash
 cd backend
-cp .env.example .env          # isi DATABASE_URL (lokal atau Neon) dan JWT_SECRET
-npm install                   # otomatis menjalankan prisma generate
-npm run db:deploy             # menerapkan migration
-npm run db:seed               # data demo (tsx prisma/seed.ts)
-npm run dev                   # tsx watch src/index.ts → http://localhost:4000
+cp .env.example .env
+npm install
+npm run db:deploy
+npm run db:seed
+npm run dev
 ```
 
-| Script | Fungsi |
-|---|---|
-| `npm run typecheck` | cek tipe seluruh kode (`tsc --noEmit`) |
-| `npm run build` lalu `npm start` | compile ke `dist/` lalu jalankan `node dist/index.js` |
-| `npm run db:seed` | reset dan isi ulang data demo |
+Isi `.env` sebelum `npm run db:deploy`:
 
-**Neon:** salin connection string dari dashboard Neon ke `DATABASE_URL`, pastikan ada `?sslmode=require`, lalu jalankan `npm run db:deploy && npm run db:seed`.
+| Variabel | Isi |
+|:-|:-|
+| `DATABASE_URL` | Connection string PostgreSQL. Untuk Neon, salin dari dashboard Neon dan pastikan ada `?sslmode=require`. |
+| `JWT_SECRET` | String acak panjang, misalnya hasil `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` |
+| `PORT` | `4000` |
+| `CORS_ORIGIN` | `http://localhost:5173` |
 
-### Frontend (React + TypeScript)
+Backend berjalan di **http://localhost:4000**. Cek dengan membuka `http://localhost:4000/api/health`.
+
+| Perintah | Fungsi |
+|:-|:-|
+| `npm run dev` | Menjalankan server dengan auto reload |
+| `npm run db:deploy` | Menerapkan migrasi ke database |
+| `npm run db:seed` | Mengosongkan lalu mengisi ulang data demo |
+| `npm run typecheck` | Memeriksa tipe TypeScript |
+| `npm run build` lalu `npm start` | Build ke `dist` lalu menjalankan hasil build |
+
+### Frontend
+
+Buka terminal kedua:
 
 ```bash
 cd frontend
 npm install
-npm run dev                   # http://localhost:5173, /api diproxy ke :4000
-npm run build                 # tsc --noEmit + vite build, set VITE_API_URL jika backend beda domain
+npm run dev
 ```
 
-### Akun demo (password semua: `setorin123`)
+Frontend berjalan di **http://localhost:5173**. Request `/api` diteruskan ke port 4000 lewat proxy Vite.
 
-| Role | Email |
-|---|---|
-| Nasabah | `dinda@student.its.ac.id` (saldo besar, 3 badge), `raka@student.its.ac.id`, `yoga@student.its.ac.id` (saldo 0) |
-| Admin | `admin@its.ac.id` |
-| Kasir | `kasir.pusat@its.ac.id`, `kasir.biologi@its.ac.id`, `kasir.tf@its.ac.id`, `kasir.mesin@its.ac.id` |
+### Akun demo
 
-### Mengirim item dari "mesin" (pengganti simulator)
+Semua akun memakai password **`setorin123`**.
 
-API key demo: `sk_demo_dti01`, `sk_demo_pus02`, `sk_demo_knt03`, `sk_demo_scc04`.
+| Peran | Email | Keterangan |
+|:-|:-|:-|
+| Nasabah | `dinda@student.its.ac.id` | Saldo besar, 3 badge |
+| Nasabah | `nadia@student.its.ac.id`, `raka@student.its.ac.id`, `bima@student.its.ac.id` | Saldo sedang |
+| Nasabah | `yoga@student.its.ac.id` | Saldo 0, untuk uji poin kurang |
+| Admin | `admin@its.ac.id` | Bu Sari |
+| Kasir | `kasir.pusat@its.ac.id`, `kasir.biologi@its.ac.id`, `kasir.tf@its.ac.id`, `kasir.mesin@its.ac.id` | Satu akun per kantin |
+
+> **Penting saat demo:** token login disimpan per browser. Buka akun yang berbeda di **jendela Incognito atau browser lain**, jangan di dua tab pada jendela yang sama.
+
+### Mengirim item seperti mesin IoT
+
+API key demo: `sk_demo_dti01`, `sk_demo_pus02`, `sk_demo_knt03`, `sk_demo_scc04`. Buka sesi dari web lebih dulu, lalu dari folder `backend`:
 
 ```bash
-# argumen: kodeMesin jenisKode beratGram confidence jumlah
-npm run kirim-item -- MSN-DTI-01 BOTOL 27 0.94 3
-npm run kirim-item -- MSN-DTI-01 KALENG 15 0.52 1    # keyakinan rendah → sesi masuk tinjauan
+npx tsx scripts/kirim-item.ts MSN-DTI-01 BOTOL 27 0.94 3
+npx tsx scripts/kirim-item.ts MSN-DTI-01 KALENG 15 0.52 1
 ```
 
-Atau import `docs/SetorIn.postman_collection.json` ke Postman, jalankan folder 1 (simpan token otomatis) lalu folder 3.
+Urutan argumen: kode mesin, kode jenis, berat gram, keyakinan, jumlah. Keyakinan 0.52 berada di bawah ambang sehingga sesi akan masuk tinjauan. Cara lain: import `docs/SetorIn.postman_collection.json` ke Postman.
 
----
+## 11. Skenario uji dan bukti
 
-## 8. Skenario uji
+Semua bukti di bawah diambil dari aplikasi yang berjalan di localhost dengan data seed.
 
-Alur demo lengkap: login Dinda → `/app/setor` pilih MSN-DTI-01 → Mulai Setor → kirim item via CLI → item muncul live → Selesai Setor → poin dan badge → tukar voucher → login kasir Kantin Pusat → pakai kode → login admin → dashboard ikut berubah.
+### Skenario 1. Alur berhasil
 
-| ID | Skenario | Langkah | Hasil yang diharapkan |
-|---|---|---|---|
-| UT-01 | ✅ Setor normal | Buka sesi, kirim 3 BOTOL conf 0.94 + 1 KALENG 0.91, tutup | DIVERIFIKASI, +42 poin, mutasi MASUK, log 2 baris |
-| UT-02 | ✅ Masuk tinjauan | Kirim item conf 0.52, tutup | DITINJAU, alasan BR-03 tampil, poin belum masuk |
-| UT-03 | ✅ Admin setujui | `/admin/tinjauan` → detail → Setujui | DIVERIFIKASI, saldo nasabah bertambah, antrean berkurang |
-| UT-04 | ❌ Tolak tanpa alasan | Klik Tolak Sesi dengan textarea kosong | 400, pesan di bawah field |
-| UT-05 | ❌ Mesin dipakai | Nasabah lain buka sesi di mesin yang sama | 409 "Mesin sedang dipakai" |
-| UT-06 | ❌ Item ke wadah tidak ada / key salah | `kirim-item MSN-DTI-01 KARDUS` / header salah | 422 / 401 |
-| UT-07 | ❌ Poin kurang (rollback) | Login Yoga, tukar voucher | 422, kuota voucher tidak berubah |
-| UT-08 | ✅ Tukar dan pakai voucher | Dinda tukar Es Teh, kasir pusat pakai kode | Kode DIPAKAI, saldo berkurang, riwayat kasir bertambah |
-| UT-09 | ❌ Kode di tenant lain / dipakai ulang | Kasir Biologi pakai kode Kantin Pusat, lalu pakai ulang | 403 / 409 |
-| UT-10 | ❌ Double submit | Kirim 5 request tukar bersamaan | Hanya 1 berhasil, sisanya 409 |
-| UT-11 | ✅ Auto close | Buka sesi, kirim item, diamkan 2 menit | Sesi ditutup sistem, log "Ditutup otomatis" |
-| UT-12 | ✅ Dashboard cocok | Filter dashboard per mesin, klik status Ditolak | List sesi terbuka dengan filter sama, total sama dengan angka dashboard |
-| UT-13 | ❌ Validasi form CRUD | Tambah mesin kapasitas 500 g, jenis kode duplikat, voucher tanggal terbalik | Error per field dari API |
-| UT-14 | ✅ Klaim merch | Dinda klaim merch dari badge yang dimiliki, admin Siapkan → Diambil | Stok berkurang, status berubah, tampil di halaman badge |
+Proses utama dijalankan lewat antarmuka dari setor sampai poin dipakai di kantin, dan datanya tersimpan.
 
----
+| Langkah | Yang dilakukan | Hasil | Bukti |
+|:-|:-|:-|:-|
+| 1 | Nadia membuka mesin `MSN-DTI-01` lalu menekan Mulai Setor | Sesi `SET-0104` berstatus `DIBUKA` | [03-setor-pilih-mesin](docs/screenshots/02-nasabah/03-setor-pilih-mesin.jpg) |
+| 2 | Memasukkan 3 botol plastik dan 1 kaleng (keyakinan tinggi) | Item muncul langsung, poin sementara 42 | [04-sesi-setor-live](docs/screenshots/02-nasabah/04-sesi-setor-live.jpg) |
+| 3 | Menekan Selesai Setor | Status `DIVERIFIKASI`, **saldo 280 menjadi 322 (+42)**, log status tercatat | [05-sesi-hasil-diverifikasi](docs/screenshots/02-nasabah/05-sesi-hasil-diverifikasi.jpg) |
+| 4 | Membuka Riwayat dan Mutasi Poin | Sesi dan mutasi +42 tersimpan | [07-riwayat-sesi](docs/screenshots/02-nasabah/07-riwayat-sesi.jpg), [08-riwayat-mutasi-poin](docs/screenshots/02-nasabah/08-riwayat-mutasi-poin.jpg) |
+| 5 | Bima menyetor 1 botol dengan hasil deteksi Ragu-ragu | **Percabangan:** status `DITINJAU`, poin ditahan, alasan BR-03 tampil | [06-sesi-hasil-ditinjau](docs/screenshots/02-nasabah/06-sesi-hasil-ditinjau.jpg) |
+| 6 | Admin membuka sesi `SET-0105` lalu menyetujui | Status `DIVERIFIKASI`, saldo Bima 82 menjadi 92, log bertambah | [04-detail-sesi-ditinjau](docs/screenshots/04-admin/04-detail-sesi-ditinjau.jpg), [05-detail-sesi-disetujui](docs/screenshots/04-admin/05-detail-sesi-disetujui.jpg) |
+| 7 | Dinda menukar voucher Es Teh Gratis (60 poin) | **Saldo 1.290 menjadi 1.230, kuota 77 menjadi 76**, kode voucher aktif | [10-voucher-konfirmasi-tukar](docs/screenshots/02-nasabah/10-voucher-konfirmasi-tukar.jpg), [11-voucher-saya](docs/screenshots/02-nasabah/11-voucher-saya.jpg) |
+| 8 | Kasir Kantin Pusat memeriksa lalu memakai kode | Kode berubah `DIPAKAI`, muncul di riwayat kasir | [01-periksa-kode](docs/screenshots/03-kasir/01-periksa-kode.jpg), [02-kode-dipakai](docs/screenshots/03-kasir/02-kode-dipakai.jpg) |
 
-## 9. Kontribusi anggota
+### Skenario 2. Kasus positif dan negatif
 
-| Nama | NRP | Kontribusi |
-|---|---|---|
-| Rifqi Dwi Muslim | 5027251077 | *(isi)* |
-| *(anggota 2)* | | *(isi)* |
-| *(anggota 3)* | | *(isi)* |
-| *(anggota 4)* | | *(isi)* |
+**Kasus positif** adalah langkah 1 sampai 8 di atas. **Kasus negatif** berikut memastikan aturan bisnis menolak aksi yang salah tanpa mengubah data.
 
----
+| No | Kasus negatif | Respons API | Data setelahnya | Bukti |
+|:-|:-|:-|:-|:-|
+| N1 | Daftar akun memakai email Gmail | 400, pesan di field email "Gunakan email ITS" | Akun tidak dibuat | [negatif-01](docs/screenshots/05-uji/negatif-01-daftar-email-bukan-its.jpg) |
+| N2 | Raka membuka mesin yang sedang dipakai Nadia (BR-02) | 409 "Mesin sedang dipakai nasabah lain" | Tidak ada sesi baru | [negatif-02](docs/screenshots/05-uji/negatif-02-mesin-sedang-dipakai.jpg) |
+| N3 | Yoga (saldo 0) menukar voucher 60 poin (BR-07) | 422 "Poin tidak cukup, butuh 60 poin" | Kuota dan saldo tetap (rollback) | [negatif-03](docs/screenshots/05-uji/negatif-03-poin-kurang.jpg) |
+| N4 | Dinda menukar voucher yang sama lagi saat kodenya masih aktif | 409 "Kamu masih punya kode aktif untuk voucher ini" | Saldo dan kuota tetap | respons API di bawah |
+| N5 | Kasir Kantin Biologi memakai kode milik Kantin Pusat (BR-08) | 403 "Kode ini hanya berlaku di Kantin Pusat ITS" | Kode tetap `AKTIF` | [negatif-04](docs/screenshots/05-uji/negatif-04-kode-tenant-lain.jpg) |
+| N6 | Kasir Kantin Pusat memakai kode yang sudah dipakai | 409 "Kode sudah dipakai pada ..." | Tidak ada perubahan | respons API di bawah |
+| N7 | Admin menolak sesi tanpa alasan (BR-12) | 400, pesan di field alasan | Status tetap `DITINJAU` | [negatif-05](docs/screenshots/05-uji/negatif-05-tolak-tanpa-alasan.jpg) |
+| N8 | **Permintaan berulang:** admin menyetujui lagi sesi yang sudah `DIVERIFIKASI` (BR-01) | 409 "Sesi berstatus DIVERIFIKASI tidak bisa diubah menjadi DIVERIFIKASI" | Saldo nasabah tidak bertambah dua kali | respons API di bawah |
+| N9 | Tambah mesin dengan kode `ABC`, lokasi 2 huruf, kapasitas 500 gram | 400, pesan per field | Mesin tidak dibuat | [negatif-06](docs/screenshots/05-uji/negatif-06-form-mesin-invalid.jpg) |
 
-## 10. Screenshot
+Respons API asli dari pengujian:
 
-| | |
-|---|---|
-| Beranda nasabah (desktop) ![](docs/screenshots/03-beranda-desktop.jpg) | Beranda nasabah (mobile) ![](docs/screenshots/04-beranda-mobile.jpg) |
-| Sesi live dari mesin ![](docs/screenshots/06-sesi-live-d.jpg) | Hasil terverifikasi + badge baru ![](docs/screenshots/07-sesi-hasil-m.jpg) |
-| Riwayat + detail ![](docs/screenshots/08-riwayat.jpg) | Voucher saya (QR) ![](docs/screenshots/10-voucher-saya.jpg) |
-| Badge & merch ![](docs/screenshots/11-badge-merch.jpg) | Validasi kasir ![](docs/screenshots/13-kasir-validasi.jpg) |
-| Dashboard admin ![](docs/screenshots/14-admin-dashboard.jpg) | List sesi admin ![](docs/screenshots/15-admin-sesi.jpg) |
-| Detail tinjauan ![](docs/screenshots/17-admin-detail-tinjauan.jpg) | Mesin & wadah ![](docs/screenshots/18-admin-mesin.jpg) |
+```text
+POST /api/sesi                         (Raka, mesin MSN-DTI-01 sedang dipakai)
+409 {"message":"Mesin sedang dipakai nasabah lain, coba beberapa saat lagi"}
 
-Semua screenshot ada di `docs/screenshots/`.
+POST /api/voucher/:id/tukar            (Yoga, saldo 0)
+422 {"message":"Poin tidak cukup, butuh 60 poin"}
 
----
+POST /api/voucher/:id/tukar            (Dinda, kode masih aktif)
+409 {"message":"Kamu masih punya kode aktif untuk voucher ini (STR-C686)"}
 
-## 11. Struktur folder
+POST /api/kode-voucher/pakai           (kasir Kantin Biologi)
+403 {"message":"Kode ini hanya berlaku di Kantin Pusat ITS"}
 
+POST /api/kode-voucher/pakai           (kode yang sama dipakai ulang)
+409 {"message":"Kode sudah dipakai pada 15/12/2026, 16.00.32"}
+
+POST /api/sesi/105/setujui             (sesi sudah disetujui)
+409 {"message":"Sesi berstatus DIVERIFIKASI tidak bisa diubah menjadi DIVERIFIKASI"}
+
+POST /api/auth/register               (email Gmail)
+400 {"message":"Data yang dikirim belum valid","errors":{"email":"Gunakan email ITS (@its.ac.id / @student.its.ac.id)"}}
+
+POST /api/sesi/105/tolak               (tanpa alasan)
+400 {"message":"Data yang dikirim belum valid","errors":{"alasan":"Alasan penolakan wajib diisi"}}
 ```
+
+### Skenario 3. Dashboard sesuai data
+
+Dashboard difilter ke mesin **MSN-DTI-01**, lalu setiap angka per status dicocokkan dengan jumlah total di halaman list sesi yang memakai filter sama. Jumlah di list adalah `meta.total` dari seluruh halaman, bukan hanya halaman yang tampil.
+
+| Status | Angka di dashboard | Total di list sesi (filter sama) | Cocok |
+|:-|:-:|:-:|:-:|
+| Diverifikasi | 29 | 29 (3 halaman) | Ya |
+| Ditolak | 4 | 4 | Ya |
+| Kedaluwarsa | 1 | 1 | Ya |
+| Ditinjau | 0 | 0 | Ya |
+| Dibuka | 0 | 0 | Ya |
+
+| Dashboard difilter mesin | List sesi status Ditolak, mesin sama |
+|:-:|:-:|
+| ![Dashboard filter](docs/screenshots/05-uji/dashboard-01-filter-mesin.jpg) | ![List filter sama](docs/screenshots/05-uji/dashboard-02-list-sesi-filter-sama.jpg) |
+
+Dashboard juga memperbarui diri sendiri: setoran Nadia dan Bima pada Skenario 1 langsung menambah angka sesi hari ini tanpa memuat ulang halaman.
+
+## 12. Tangkapan layar
+
+Semua gambar ada di folder [`docs/screenshots`](docs/screenshots), dikelompokkan per peran.
+
+### Umum
+
+| Landing (desktop) | Landing (HP) | Masuk |
+|:-:|:-:|:-:|
+| ![](docs/screenshots/01-umum/01-landing.jpg) | ![](docs/screenshots/01-umum/02-landing-mobile.jpg) | ![](docs/screenshots/01-umum/03-login.jpg) |
+
+### Nasabah
+
+| Beranda | Beranda (HP) | Pilih mesin |
+|:-:|:-:|:-:|
+| ![](docs/screenshots/02-nasabah/01-beranda.jpg) | ![](docs/screenshots/02-nasabah/02-beranda-mobile.jpg) | ![](docs/screenshots/02-nasabah/03-setor-pilih-mesin.jpg) |
+| **Sesi setor live** | **Hasil diverifikasi** | **Hasil masuk tinjauan** |
+| ![](docs/screenshots/02-nasabah/04-sesi-setor-live.jpg) | ![](docs/screenshots/02-nasabah/05-sesi-hasil-diverifikasi.jpg) | ![](docs/screenshots/02-nasabah/06-sesi-hasil-ditinjau.jpg) |
+| **Riwayat sesi** | **Mutasi poin** | **Katalog voucher** |
+| ![](docs/screenshots/02-nasabah/07-riwayat-sesi.jpg) | ![](docs/screenshots/02-nasabah/08-riwayat-mutasi-poin.jpg) | ![](docs/screenshots/02-nasabah/09-voucher-katalog.jpg) |
+| **Konfirmasi tukar** | **Voucher saya** | **Badge dan merchandise** |
+| ![](docs/screenshots/02-nasabah/10-voucher-konfirmasi-tukar.jpg) | ![](docs/screenshots/02-nasabah/11-voucher-saya.jpg) | ![](docs/screenshots/02-nasabah/12-badge-merch.jpg) |
+
+### Kasir kantin
+
+| Periksa kode | Kode dipakai |
+|:-:|:-:|
+| ![](docs/screenshots/03-kasir/01-periksa-kode.jpg) | ![](docs/screenshots/03-kasir/02-kode-dipakai.jpg) |
+
+### Admin
+
+| Dashboard | Dashboard (HP) | Antrean tinjauan |
+|:-:|:-:|:-:|
+| ![](docs/screenshots/04-admin/01-dashboard.jpg) | ![](docs/screenshots/04-admin/02-dashboard-mobile.jpg) | ![](docs/screenshots/04-admin/03-antrean-tinjauan.jpg) |
+| **Detail sesi ditinjau** | **Detail sesi disetujui** | **List sesi** |
+| ![](docs/screenshots/04-admin/04-detail-sesi-ditinjau.jpg) | ![](docs/screenshots/04-admin/05-detail-sesi-disetujui.jpg) | ![](docs/screenshots/04-admin/06-list-sesi.jpg) |
+| **Mesin dan wadah** | **Jenis sampah** | **Tenant dan voucher** |
+| ![](docs/screenshots/04-admin/07-mesin-wadah.jpg) | ![](docs/screenshots/04-admin/08-jenis-sampah.jpg) | ![](docs/screenshots/04-admin/09-tenant-voucher.jpg) |
+| **Badge dan merchandise** | **Klaim merchandise** | |
+| ![](docs/screenshots/04-admin/10-badge-merch.jpg) | ![](docs/screenshots/04-admin/11-klaim-merch.jpg) | |
+
+## 13. Pemenuhan ketentuan
+
+| Ketentuan | Bagian di README |
+|:-|:-|
+| Proses bisnis: pengguna, masalah, hasil, minimal 4 status, percabangan, tindakan per status | [Analisis](#3-analisis-singkat), [Proses bisnis](#4-proses-bisnis) |
+| PostgreSQL dan Prisma, minimal 4 tabel, induk detail, many-to-many, ERD, migrasi, seed | [Database dan ERD](#5-database-dan-erd) |
+| Batasi status, periksa batas dari data, cegah aksi ganda, transaksi dengan log dan rollback | [Aturan bisnis dan transaksi](#6-aturan-bisnis-dan-transaksi) |
+| CRUD Express, list dengan pencarian, filter, urutan, pagination, dropdown dari backend | [API Express](#7-api-express) |
+| React Router, Tailwind, list, detail, form, dashboard, komponen, props, useState, useEffect, Fetch, state memuat, kosong, error, validasi | [Frontend React](#8-frontend-react) |
+| Dashboard per status atau kategori, diperbarui otomatis | [Dashboard monitoring](#9-dashboard-monitoring) |
+| README: analisis, ERD, cara menjalankan, kontribusi, tangkapan layar | Seluruh dokumen ini |
+| Bukti alur berhasil, kasus positif dan negatif, dashboard sesuai data | [Skenario uji dan bukti](#11-skenario-uji-dan-bukti) |
+
+## 14. Struktur folder
+
+```text
 setorin/
-├── backend/                (Express 5 + TypeScript)
-│   ├── prisma/ (schema.prisma, migrations/, seed.ts)
-│   ├── scripts/kirim-item.ts
-│   ├── src/ (app.ts, index.ts, config/, lib/, middleware/, routes/, services/)
-│   └── tsconfig.json, tsconfig.build.json, prisma.config.ts
-├── frontend/               (React 19 + TypeScript + Vite)
-│   ├── public/assets/ (aset ilustrasi, badge, merch, mesin, sama untuk mobile dan desktop)
-│   └── src/ (components/, hooks/, layouts/, lib/types.ts, pages/nasabah|admin|tenant, *.tsx)
-└── docs/ (screenshots/, SetorIn.postman_collection.json)
+  backend/
+    prisma/            schema.prisma, migrations/, seed.ts
+    scripts/           kirim-item.ts
+    src/
+      app.ts           pendaftaran router dan error handler
+      index.ts         menjalankan server dan sweeper
+      config/          aturan bisnis dan transisi status
+      lib/             prisma, validasi, CRUD generik, query
+      middleware/      auth JWT dan role
+      routes/          endpoint per modul
+      services/        logika sesi, voucher, badge, merch, log
+    .env.example
+  frontend/
+    public/assets/     ilustrasi, badge, merchandise, mesin
+    src/
+      components/      UI kit, ResourcePage, LogTimeline, QrCode
+      hooks/           useApi, useAuth, useQueryState, useToast
+      layouts/         layout nasabah, kasir, admin, Guard
+      lib/             api, tipe, format, konstanta
+      pages/           Landing, Login, nasabah/, tenant/, admin/
+  docs/
+    ERD-SetorIn.png, ERD-SetorIn.drawio, alur-status-sesi.png
+    SetorIn.postman_collection.json
+    screenshots/       01-umum, 02-nasabah, 03-kasir, 04-admin, 05-uji
 ```
