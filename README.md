@@ -1,7 +1,5 @@
 # SetorIn, Bank Sampah Pintar Kampus ITS
 
-Proyek Akhir **Pemrograman Web (ET234305)**, Semester 3, Departemen Teknologi Informasi ITS. **Kelompok 1.**
-
 SetorIn menghubungkan mesin setor sampah berbasis IoT di kampus ITS dengan aplikasi web. Nasabah memindai QR di mesin, memasukkan sampah daur ulang, lalu poinnya bisa ditukar menjadi **voucher diskon di 4 kantin ITS**. Badge yang terkumpul membuka **merchandise ITS**.
 
 ![Landing SetorIn](docs/screenshots/01-umum/01-landing.jpg)
